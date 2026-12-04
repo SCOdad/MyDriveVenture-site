@@ -65,3 +65,23 @@ test('only active DV03 route has additive Ohio credit summary and cache-busted s
  assert.match(html,/log-dashboard-entry-v5\.js[^"]*bklg0271=ohio-credit-v1/)
  assert.ok(!html.includes('src="/assets/js/log.js'))
 })
+
+test('DV03 polish resolves neutral practice goal without licensing status and preserves licensed behavior',()=>{
+ const polish=fs.readFileSync(new URL('../assets/js/log-game-polish.js',import.meta.url),'utf8')
+ const begin=polish.indexOf('  function apply(e)')
+ const end=polish.indexOf('\n  document.getElementById',begin)
+ assert.ok(begin>=0&&end>begin)
+ const sign={textContent:'Loading…',style:{}}
+ const document={querySelector:()=>({style:{setProperty(){}}}),getElementById:id=>id==='hours-sign'?sign:null}
+ const apply=new Function('document','requirement','roadSignMetric',polish.slice(begin,end)+'\nreturn apply')(document,(_l,_t,f)=>f,()=> '12 HOURS')
+ const run=(state,requirements,license,minutes)=>apply({type:'dv:license-status-updated',detail:{model:{license_requirements:requirements},driverId:'d',driver:{home_state:state},progress:{total_minutes:minutes,night_minutes:0},license}})
+ run('OH',[],null,70)
+ assert.equal(sign.textContent,'48.8 HOURS TO PRACTICE GOAL')
+ run('OH',[],null,null)
+ assert.equal(sign.textContent,'PRACTICE HOURS UNAVAILABLE')
+ run('MI',[{jurisdiction:'MI'}],null,70)
+ assert.equal(sign.textContent,'Loading…')
+ run('MI',[{jurisdiction:'MI'}],{next_stage_display:'Level 2'},70)
+ assert.equal(sign.textContent,'LEVEL 2\n12 HOURS')
+ assert.match(html,/log-game-polish\.js[^"]*bklg0271=neutral-practice-goal1/)
+})
