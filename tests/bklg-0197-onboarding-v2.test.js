@@ -63,7 +63,7 @@ test('Family Hub records acquisition arrival with durable storage fallback',()=>
   assert.match(js,/sessionStorage\.removeItem/);
   assert.match(js,/family_reached/);
   assert.match(js,/public-acquisition-v2/);
-  assert.match(bootstrap,/family\.js\?v=20261025-purchase-hub/);
+  assert.match(bootstrap,/family\.js\?v=20261116-ohio-gated/);
   assert.match(html,/family-bootstrap\.js\?v=20261025-purchase-hub/);
 });
 
