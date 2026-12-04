@@ -177,6 +177,12 @@
     const progress=currentDisplayProgress(driver),license=currentLicenseStatus(),practiceTarget=requirement('MinimumPracticeHours',STATE_NEUTRAL_PRACTICE_GOAL_HOURS),nightTarget=requirement('MinimumNightHours',STATE_NEUTRAL_NIGHT_GOAL_HOURS);
     const neutral=setCockpitMode(driver,license,progress,practiceTarget,nightTarget);
     renderOhioCreditSummary(driver);
+    const hasOhioStage=!neutral&&String(driver.home_state||'').toUpperCase()==='OH'
+      && ['TIPIC','PROBATIONARY'].includes(String(driver.license_stage||'').toUpperCase());
+    const journeyCaption=document.querySelector('.journey-gauge .gauge-core span');
+    if(journeyCaption)journeyCaption.textContent=hasOhioStage?'QUALIFYING':'JOURNEY';
+    const nightCaption=document.querySelector('.night-gauge .gauge-core span');
+    if(nightCaption)nightCaption.textContent=hasOhioStage?'NIGHT CREDIT':'NIGHT';
     const heading=document.getElementById('driver-heading');if(heading)heading.textContent=driver.display_name||'Drive Venture';
     const kh=document.getElementById('kpi-hours');if(kh)kh.textContent=`${hours(progress.total_minutes)} h`;
     const kn=document.getElementById('kpi-night');if(kn)kn.textContent=`${hours(progress.night_minutes)} h`;
