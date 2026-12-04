@@ -55,6 +55,8 @@ test('active Ohio fallback ignores the unrelated driver credit map',()=>{
 })
 test('only active DV03 route has additive Ohio credit summary and cache-busted script',()=>{
  assert.match(code,/function renderOhioCreditSummary\(driver\)/)
+ assert.match(code,/hasOhioStage\?'QUALIFYING':'JOURNEY'/)
+ assert.match(code,/hasOhioStage\?'NIGHT CREDIT':'NIGHT'/)
  assert.match(code,/host\.hidden=!enabled/)
  assert.match(code,/currentProgress\(\)/)
  assert.match(code,/Pending: \$\{pending\}/)
