@@ -36,7 +36,7 @@
   const qualifyingProgressInFlight=new Map();
 
   const esc=v=>String(v??'').replace(/[&<>'\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
-  const hours=m=>m==null?'—':(Number(m)/60).toFixed(2);
+  const hours=m=>m==null?'—':(Number(m)/60).toFixed(1);
   const STATE_NEUTRAL_PRACTICE_GOAL_HOURS=50;
   const STATE_NEUTRAL_NIGHT_GOAL_HOURS=10;
   const currentDriver=()=>model.drivers.find(d=>d.id===currentDriverId)||model.drivers[0]||null;
@@ -98,7 +98,7 @@
     const ageGate=document.getElementById('age-gate');if(ageGate)ageGate.textContent='Check your state rules';
     const lh=document.getElementById('license-hours');if(lh)lh.textContent=`${hours(progress.total_minutes)} / ${practiceTarget.toFixed(1)} h`;
     const lnh=document.getElementById('license-night-hours');if(lnh)lnh.textContent=`${hours(progress.night_minutes)} / ${nightTarget.toFixed(1)} h`;
-    const sign=document.getElementById('hours-sign');if(sign)sign.textContent=`${Math.max(0,practiceTarget-Number(hours(progress.total_minutes))).toFixed(1)} HOURS TO PRACTICE GOAL`;
+    const sign=document.getElementById('hours-sign');if(sign)sign.textContent=`${Math.max(0,practiceTarget-Number(progress.total_minutes)/60).toFixed(1)} HOURS TO PRACTICE GOAL`;
     return true
   }
   // Dashboard-only safety net for the Florida LEARNER 10 PM–6 AM rule.
@@ -196,7 +196,7 @@
     const lnh=document.getElementById('license-night-hours');if(lnh)lnh.textContent=nightTarget>0?`${hours(progress.night_minutes)} / ${nightTarget.toFixed(1)} h`:'Not required for next stage';
 
     const dash=document.querySelector('.dashboard-console');
-    if(dash){const p=progress.total_minutes!=null&&practiceTarget>0?Math.min(100,Math.max(0,Number(progress.total_minutes)/(practiceTarget*60)*100)):0,n=progress.night_minutes!=null&&nightTarget>0?Math.min(100,Math.max(0,Number(progress.night_minutes)/(nightTarget*60)*100)):0;dash.style.setProperty('--practice-p',String(p));dash.style.setProperty('--night-p',String(n));const sign=document.getElementById('hours-sign');if(sign&&!neutral)sign.textContent=progress.total_minutes==null?'QUALIFYING CREDIT PENDING':license?(license.next_stage_display?`${Math.max(0,practiceTarget-Number(progress.total_minutes)/60).toFixed(2)} HOURS TO ${String(license.next_stage_display).toUpperCase()}`:'LICENSE MILESTONES COMPLETE'):'Loading…'}
+    if(dash){const p=progress.total_minutes!=null&&practiceTarget>0?Math.min(100,Math.max(0,Number(progress.total_minutes)/(practiceTarget*60)*100)):0,n=progress.night_minutes!=null&&nightTarget>0?Math.min(100,Math.max(0,Number(progress.night_minutes)/(nightTarget*60)*100)):0;dash.style.setProperty('--practice-p',String(p));dash.style.setProperty('--night-p',String(n));const sign=document.getElementById('hours-sign');if(sign&&!neutral)sign.textContent=progress.total_minutes==null?'QUALIFYING CREDIT PENDING':license?(license.next_stage_display?`${Math.max(0,practiceTarget-Number(progress.total_minutes)/60).toFixed(1)} HOURS TO ${String(license.next_stage_display).toUpperCase()}`:'LICENSE MILESTONES COMPLETE'):'Loading…'}
 
     const vehicles=activeVehicles(),vehicleList=document.getElementById('vehicle-list');
     if(vehicleList)vehicleList.innerHTML=vehicles.length?vehicles.map(vehicleMarkup).join(''):'<li class="empty-state">No active vehicles yet.</li>';
@@ -227,7 +227,7 @@
     }
     const lh=document.getElementById('license-hours');if(lh)lh.textContent=`${hours(progress.total_minutes)} / ${practiceTarget.toFixed(1)} h`;
     const lnh=document.getElementById('license-night-hours');if(lnh)lnh.textContent=nightTarget>0?`${hours(progress.night_minutes)} / ${nightTarget.toFixed(1)} h`:'Not required for next stage';
-    const sign=document.getElementById('hours-sign');if(sign)sign.textContent=progress.total_minutes==null?'QUALIFYING CREDIT PENDING':license.next_stage_display?`${Math.max(0,practiceTarget-Number(progress.total_minutes)/60).toFixed(2)} HOURS TO ${String(license.next_stage_display).toUpperCase()}`:'LICENSE MILESTONES COMPLETE';
+    const sign=document.getElementById('hours-sign');if(sign)sign.textContent=progress.total_minutes==null?'QUALIFYING CREDIT PENDING':license.next_stage_display?`${Math.max(0,practiceTarget-Number(progress.total_minutes)/60).toFixed(1)} HOURS TO ${String(license.next_stage_display).toUpperCase()}`:'LICENSE MILESTONES COMPLETE';
     window.dispatchEvent(new CustomEvent('dv:license-status-updated',{detail:{model,driverId:currentDriverId,driver,progress,license,generation}}));
   }
 
