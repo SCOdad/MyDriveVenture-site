@@ -1,0 +1,52 @@
+name: BKLG-0271 Ohio DEV Preview Parity
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'assets/js/family-license-stages.js'
+      - 'assets/js/family.js'
+      - 'assets/js/family-bootstrap.js'
+      - 'assets/js/registration-review.js'
+      - 'registration-review/index.html'
+      - 'tests/bklg-0271-ohio-family-onboarding.test.js'
+      - '.github/workflows/bklg-0271-ohio-preview-parity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ohio-unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/bklg-0271-ohio-family-onboarding.test.js
+  dev-source-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confirm Ohio frontend assets deployed to Cloudflare DEV branch preview
+        env:
+          PREVIEW_BRANCH: ${{ github.head_ref }}
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -eu
+          BRANCH=$(printf '%s' "$PREVIEW_BRANCH" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g' | cut -c1-28)
+          DEV_HOST="https://${BRANCH}.mydriveventure-dev.pages.dev"
+          for i in $(seq 1 30); do
+            all_match=true
+            for path in assets/js/family-license-stages.js assets/js/family.js assets/js/family-bootstrap.js assets/js/registration-review.js registration-review/index.html; do
+              if ! curl --fail --silent --show-error --max-time 10 "$DEV_HOST/$path?sha=$EXPECTED_SHA&attempt=$i" --output /tmp/dev-file; then
+                all_match=false; break
+              fi
+              if ! cmp -s "$path" /tmp/dev-file; then
+                all_match=false; break
+              fi
+            done
+            if $all_match; then echo "Ohio Cloudflare DEV branch source parity PASS"; exit 0; fi
+            sleep 10
+          done
+          echo "Ohio Cloudflare DEV branch preview failed source parity; do not begin human UAT." >&2
+          exit 1
