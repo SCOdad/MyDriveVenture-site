@@ -38,7 +38,10 @@ jobs:
           for i in $(seq 1 30); do
             all_match=true
             for path in assets/js/family-license-stages.js assets/js/family.js assets/js/family-bootstrap.js assets/js/registration-review.js registration-review/index.html; do
-              if ! curl --fail --silent --show-error --max-time 10 "$DEV_HOST/$path?sha=$EXPECTED_SHA&attempt=$i" --output /tmp/dev-file; then
+              # Cloudflare Pages canonicalizes /index.html to /; request that public route.
+              live_path="$path"
+              if [ "$path" = "registration-review/index.html" ]; then live_path="registration-review/"; fi
+              if ! curl --fail --silent --show-error --max-time 10 "$DEV_HOST/$live_path?sha=$EXPECTED_SHA&attempt=$i" --output /tmp/dev-file; then
                 all_match=false; break
               fi
               if ! cmp -s "$path" /tmp/dev-file; then
