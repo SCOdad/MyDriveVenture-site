@@ -67,7 +67,7 @@
   const currentLicenseStatus=()=>licenseStatusCache.get(currentDriverId)??model.license_statuses?.find(s=>s.driver_id===currentDriverId)?.status??null;
 
   function hasSupportedRuleset(driver=currentDriver()){const state=String(driver?.home_state||'').trim().toUpperCase();return !!state&&(model.license_requirements||[]).some(r=>String(r.jurisdiction||'').trim().toUpperCase()===state)}
-  function isStateNeutral(driver=currentDriver()){return !!driver&&!hasSupportedRuleset(driver)}
+  function isStateNeutral(driver=currentDriver()){return !!driver&&(String(driver.license_stage||'').toUpperCase()==='STATE_NEUTRAL'||!hasSupportedRuleset(driver))}
   function requirement(type,fallback){if(isStateNeutral())return fallback;const s=currentLicenseStatus(),row=(s?.requirements||[]).find(r=>r.requirement_type===type);const n=Number(row?.value_text);return Number.isFinite(n)?n:fallback}
   function renderOhioCreditSummary(driver){
     const host=document.getElementById('ohio-credit-summary');
@@ -427,7 +427,7 @@
     floridaCreditInFlight.clear();
     qualifyingProgressCache.clear();
     qualifyingProgressInFlight.clear();
-    if(!currentDriverId||!model.drivers.some(d=>d.id===currentDriverId)){let savedDriverId='';try{savedDriverId=localStorage.getItem('dv.log.driver')||''}catch(_){}currentDriverId=model.drivers.some(d=>d.id===savedDriverId)?savedDriverId:(model.drivers[0]?.id||'')}
+    if(!currentDriverId||!model.drivers.some(d=>d.id===currentDriverId)){let savedDriverId='';try{savedDriverId=localStorage.getItem('dv.log.driver')||''}catch(_){}const requestedDriverId=new URLSearchParams(location.search).get('driver');currentDriverId=model.drivers.some(d=>d.id===requestedDriverId)?requestedDriverId:model.drivers.some(d=>d.id===savedDriverId)?savedDriverId:(model.drivers[0]?.id||'')}
     if(!currentDriverId)throw new Error('Dashboard: no active driver is linked to this account yet.');
     if(driverSelect){driverSelect.innerHTML=orderedDrivers().map(d=>`<option value="${esc(d.id)}">${esc(d.display_name||'Driver')}${getAccessMode(d.id)==='VIEW'?' · View only':''}</option>`).join('');driverSelect.value=currentDriverId}
     if(driverSwitcher)driverSwitcher.hidden=model.drivers.length<=1;
