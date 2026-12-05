@@ -36,26 +36,24 @@
   <main id="main" class="review-main">
     <section class="review-card" aria-labelledby="review-title">
       <p class="step-label">Driver registration update</p>
-      <h1 id="review-title">Florida requirements are now supported</h1>
-      <p id="review-description">Drive Venture has added Florida-specific licensing information. Before we show the driver's Florida licensing progress, a linked grown-up needs to confirm the driver's current license and its issue date.</p>
-      <p class="review-info" id="review-form-notice">Your existing logged drives remain in your history. Drive Venture's supplemental driving record does not replace Florida's official certification requirements or forms.</p>
-      <p id="review-driver-name" aria-live="polite"></p>
+      <h1 id="review-title">Loading driver registration information…</h1>
+      <p id="review-description" hidden></p>
+      <p class="review-info" id="review-form-notice" hidden></p>
+      <div id="review-selection" hidden><label for="review-picker">Select a driver to configure<select id="review-picker"></select></label><p id="review-count"></p></div>
+      <h2 id="review-driver-name" aria-live="polite" hidden></h2>
       <div id="review-loading" role="status">Checking your registration securely…</div>
       <div id="review-grownup" hidden>
         <form id="review-form" novalidate>
-          <label for="review-license-stage"><span id="review-license-stage-label">Current Florida license stage</span>
+          <label for="review-license-stage"><span id="review-license-stage-label">Current license stage</span>
             <select id="review-license-stage" required>
               <option value="">Select the current stage</option>
-              <option value="LEARNER">Learner license</option>
-              <option value="INTERMEDIATE">Intermediate driver license</option>
-              <option value="FULL">Full driver license</option>
             </select>
           </label>
           <label for="review-issue-date">Original issue / effective date for the selected stage
             <input id="review-issue-date" type="date" required>
           </label>
           <label class="review-consent"><input id="review-confirm" type="checkbox" required>
-            <span id="review-confirm-text">I am the linked grown-up, and I confirm these details reflect the driver's actual current Florida license.</span>
+            <span id="review-confirm-text">I am the linked grown-up, and I confirm these details reflect the driver's actual current license.</span>
           </label>
           <div class="review-actions">
             <button id="review-submit" type="submit">Confirm registration</button>
@@ -67,6 +65,7 @@
         <p>Your linked grown-up must confirm these licensing details. You can still record practice drives using state-neutral tracking while the review is pending.</p>
         <div class="review-actions"><a class="review-link" href="/log/?continue_practice=1">Continue practice tracking</a></div>
       </div>
+      <div id="review-success" hidden><h2 id="review-success-name" tabindex="-1"></h2><div class="review-actions"><button id="review-more" type="button">Set up other drivers</button><a class="review-link secondary" href="/family/?registration_review_later=1">Go to Family Hub</a><a id="review-go-driver" class="review-link secondary" href="/log/">Go to driver</a></div></div>
       <div id="review-complete" hidden>
         <p>There are no pending registration changes for this account.</p>
         <div class="review-actions"><a class="review-link" href="/family/">Go to Family Hub</a></div>
@@ -76,6 +75,6 @@
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/log/config.js"></script>
-  <script src="/assets/js/registration-review.js?v=20261116-0271"></script>
+  <script src="/assets/js/registration-review.js?v=20261205-0271-selection1"></script>
 </body>
 </html>
