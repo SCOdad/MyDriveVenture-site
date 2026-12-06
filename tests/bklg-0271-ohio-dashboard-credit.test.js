@@ -53,16 +53,12 @@ test('active Ohio fallback ignores the unrelated driver credit map',()=>{
  const p=f(driver('OH','TIPIC'))
  assert.equal(p.total_minutes,null)
 })
-test('only active DV03 route has additive Ohio credit summary and cache-busted script',()=>{
- assert.match(code,/function renderOhioCreditSummary\(driver\)/)
- assert.match(code,/hasOhioStage\?'QUALIFYING':'JOURNEY'/)
- assert.match(code,/hasOhioStage\?'NIGHT CREDIT':'NIGHT'/)
- assert.match(code,/host\.hidden=!enabled/)
- assert.match(code,/currentProgress\(\)/)
- assert.match(code,/Pending: \$\{pending\}/)
- assert.match(code,/Excluded: \$\{hours\(credit\.prohibited_minutes\)\}/)
- assert.match(html,/id="ohio-credit-summary"/)
- assert.match(html,/log-dashboard-entry-v5\.js[^"]*bklg0271=ohio-credit-v1/)
+test('active DV03 uses shared labels and no Ohio-specific summary',()=>{
+ assert.doesNotMatch(code,/function renderOhioCreditSummary/)
+ assert.match(code,/journeyCaption\.textContent='JOURNEY'/)
+ assert.match(code,/nightCaption\.textContent='NIGHT'/)
+ assert.doesNotMatch(html,/id="ohio-credit-summary"/)
+ assert.match(html,/log-dashboard-entry-v5\.js[^"]*precision=shared-one-decimal1/)
  assert.ok(!html.includes('src="/assets/js/log.js'))
 })
 
@@ -86,7 +82,7 @@ test('DV03 polish resolves neutral practice goal without licensing status and pr
  assert.match(html,/log-game-polish\.js[^"]*bklg0271=neutral-practice-goal1/)
 })
 
-test('practice and qualifying display precision are distinct across jurisdictions',()=>{
+test('practice and licensing display use shared one-decimal precision',()=>{
  const start=code.indexOf('  const hours=')
  const end=code.indexOf('  const STATE_NEUTRAL_PRACTICE_GOAL_HOURS',start)
  assert.ok(start>=0&&end>start)
@@ -94,8 +90,8 @@ test('practice and qualifying display precision are distinct across jurisdiction
  assert.equal(practiceHours(1190),'19.8')
  assert.equal(practiceHours(190),'3.2')
  assert.equal(practiceHours(0),'0.0')
- assert.equal(hours(45),'0.75')
- assert.equal(hours(15),'0.25')
+ assert.equal(hours(45),'0.8')
+ assert.equal(hours(15),'0.3')
  assert.equal(hours(null),'—')
  assert.equal(practiceHours(null),'—')
  assert.match(code,/\(neutral\?practiceHours:hours\)\(progress\.total_minutes\)/)
