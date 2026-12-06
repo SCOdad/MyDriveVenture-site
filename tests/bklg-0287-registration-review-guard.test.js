@@ -7,7 +7,7 @@ const source=fs.readFileSync('assets/js/registration-review-guard.js','utf8')
 async function simulate(pathname,search,canComplete,authenticated=true){
   let navigated=null, released=false
   const label={textContent:''}, notice={hidden:true,querySelector:()=>label}
-  const document={documentElement:{removeAttribute(){released=true}},getElementById:()=>notice}
+  const document={documentElement:{removeAttribute(){released=true},setAttribute(){released=false}},getElementById:()=>notice}
   const session=authenticated?{access_token:'test-session'}:null
   const location={pathname,search,replace(value){navigated=value}}
   const auth={getSession:async()=>({data:{session}}),onAuthStateChange(){}}
@@ -25,6 +25,7 @@ async function simulate(pathname,search,canComplete,authenticated=true){
 
 test('linked grown-up entering Family Hub is redirected',async()=>{
   const url=await simulate('/family/','',true)
+  assert.equal(url.released,false)
   assert.match(url.navigated,/^\/registration-review\/\?return=/)
   assert.equal(new URL(url.navigated,'https://example.test').searchParams.has('review'),false)
 })
@@ -56,4 +57,10 @@ test('guardian defers navigation without clearing pending review',async()=>{
 test('driver cannot use guardian deferral flag',async()=>{
  const r=await simulate('/log/','?registration_review_later=1',false)
  assert.match(r.navigated,/^\/registration-review\//)
+})
+
+test('confirmed redirect retains entry loading gate',async()=>{
+ const r=await simulate('/log/','',true)
+ assert.ok(r.navigated)
+ assert.equal(r.released,false)
 })
