@@ -12,10 +12,11 @@
   const release=()=>root.removeAttribute('data-registration-review-check');
   function reminder(count){if(!notice)return;notice.hidden=!count;const label=notice.querySelector('[data-review-count]');if(label)label.textContent=String(count)+' driver'+(count===1?'':'s')+' awaiting registration review';}
   // Only the authenticated entry check is allowed to conceal the application.
-  const timeout=setTimeout(release,5000);
+  const timeout=window.dvRegistrationEntryWatchdog??setTimeout(release,15000);
+  const clearWatchdog=()=>{clearTimeout(timeout);if(window.dvRegistrationEntryWatchdog!=null)clearTimeout(window.dvRegistrationEntryWatchdog);};
   async function check(session){
     if(checking)return;
-    if(!session?.access_token){reminder(0);release();return}
+    if(!session?.access_token){reminder(0);clearWatchdog();release();return}
     checking=true;
     let redirecting=false;
     try{
@@ -40,12 +41,14 @@
       if(!/^[0-9a-f-]{36}$/i.test(String(first.review_id||'')))return;
       const current=location.pathname+location.search;
       const target='/registration-review/?return='+encodeURIComponent(current);
+      root.setAttribute('data-registration-review-check','');
       redirecting=true;
-      clearTimeout(timeout);
+      clearWatchdog();
       location.replace(target);
     }catch(error){
+      redirecting=false;
       console.warn('Licensing registration check unavailable',error);
-    }finally{checking=false;if(!redirecting){clearTimeout(timeout);release();}}
+    }finally{checking=false;if(!redirecting){clearWatchdog();release();}}
   }
   void client.auth.getSession().then(({data})=>check(data?.session)).catch(release);
   client.auth.onAuthStateChange((event,session)=>{
