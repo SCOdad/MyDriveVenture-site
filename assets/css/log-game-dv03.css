@@ -35,3 +35,6 @@
 /* BKLG-0271: Ohio-only licensing/recorded credit separation; hidden everywhere else. */
 .dv03-body #ohio-credit-summary[hidden]{display:none!important}
 .dv03-body #ohio-credit-summary:not([hidden]){display:block;max-width:100%;padding:.6rem 1rem;line-height:1.5;white-space:normal;font-size:.8rem}
+
+/* BKLG-0271: confirmed prohibited time outranks overlap on the shared archive. */
+.dv03-body .drive-item-fl-restricted.drive-item-overlap{border:2px solid #d94343!important;border-left:6px solid #d94343!important;background:linear-gradient(90deg,rgba(217,67,67,.16),rgba(23,34,43,.96) 42%)!important;box-shadow:inset 4px 0 0 #d94343,0 0 0 1px rgba(217,67,67,.28)}

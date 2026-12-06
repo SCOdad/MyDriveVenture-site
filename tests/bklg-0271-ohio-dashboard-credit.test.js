@@ -107,10 +107,18 @@ test('Ohio red archive state consumes server evidence, not a client clock guess'
  assert.equal(restricted(d,oh),30)
  assert.match(markup(d,oh),/OHIO RESTRICTION · 30 MIN DO NOT COUNT/)
  assert.equal(restricted({...d,ohio_credit:null},oh),0)
+ assert.match(markup({...d,ohio_credit:{license_stage:'TIPIC',pending_minutes:30}},oh),/Review needed for 30 min/)
+ assert.doesNotMatch(markup({...d,ohio_credit:{license_stage:'TIPIC',pending_minutes:0}},oh),/Review needed/)
+ assert.equal(markup({...d,ohio_credit:null},driver('OH','STATE_NEUTRAL')),'')
  assert.equal(restricted(d,driver('OH','STATE_NEUTRAL')),0)
  assert.equal(restricted(d,driver('FL','LEARNER')),0)
  assert.equal(restricted(d,driver('OH','PROBATIONARY')),0)
  assert.match(code,/\|\|ohioDashboardRestrictedMinutes\(d,driver\)>0/)
  assert.match(code,/\$\{ohioCreditMarkup\(d,driver\)\}/)
  assert.match(code,/function syncFloridaRecentWarnings\(\)\{\s*if\(String\(currentDriver\(\)\?\.home_state\|\|''\)\.toUpperCase\(\)!=='FL'\)return/)
+})
+
+test('confirmed red archive restriction takes precedence over yellow overlap',()=>{
+ const css=fs.readFileSync(new URL('../assets/css/log-game-dv03.css',import.meta.url),'utf8')
+ assert.match(css,/\.dv03-body \.drive-item-fl-restricted\.drive-item-overlap\{border:2px solid #d94343!important/)
 })

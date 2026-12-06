@@ -134,8 +134,14 @@
   }
   function ohioCreditMarkup(d,driver){
     const excluded=ohioDashboardRestrictedMinutes(d,driver);
-    if(excluded<=0)return '';
-    return `<div class="drive-fl-restricted-eyebrow" role="status">OHIO RESTRICTION · ${excluded} MIN DO NOT COUNT</div><p class="drive-fl-credit-warning">${excluded} min do not count toward licensing requirements. The complete drive remains recorded.</p>`;
+    if(String(driver?.home_state||'').toUpperCase()!=='OH'||!['TIPIC','PROBATIONARY'].includes(String(driver?.license_stage||'').toUpperCase()))return '';
+    const credit=d?.ohio_credit;
+    const pending=credit?.license_stage===driver.license_stage?Math.max(0,Number(credit.pending_minutes)||0):0;
+    const notice=[];
+    if(excluded>0)notice.push(`<div class="drive-fl-restricted-eyebrow" role="status">OHIO RESTRICTION · ${excluded} MIN DO NOT COUNT</div><p class="drive-fl-credit-warning">${excluded} min do not count toward licensing requirements. The complete drive remains recorded.</p>`);
+    if(pending>0)notice.push(`<div class="drive-fl-credit-pending" role="status">Review needed for ${pending} min of this drive. Logged time is preserved.</div>`);
+    else if(d?.ohio_credit===null)notice.push('<div class="drive-fl-credit-pending" role="status">Drive eligibility could not be confirmed. Logged time is preserved.</div>');
+    return notice.join('');
   }
   function floridaWorkCommuteMarkup(d){
     if(d?.fl_can_confirm_work!==true||(d?.florida_credit&&Number(d.florida_credit.pending_minutes||0)<=0))return '';
