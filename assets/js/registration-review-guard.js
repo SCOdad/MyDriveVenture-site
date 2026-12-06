@@ -17,6 +17,7 @@
     if(checking)return;
     if(!session?.access_token){reminder(0);release();return}
     checking=true;
+    let redirecting=false;
     try{
       const response=await fetch(cfg.supabaseUrl+'/functions/v1/profile-api',{
         method:'POST',
@@ -34,15 +35,17 @@
       // Deferring navigation does not complete any review or change licensing authority.
       if(pending.some(r=>r.can_complete===true)&&params.get('registration_review_later')==='1'&&(location.pathname.startsWith('/log/')||location.pathname.startsWith('/family/'))){reminder(pending.length);return;}
       // Driver-only temporary practice entry is permitted; no licensing confirmation bypass.
-      if(first.can_complete===false && location.pathname.startsWith('/log/')
+      if(!pending.some(r=>r.can_complete===true) && location.pathname.startsWith('/log/')
         && new URLSearchParams(location.search).get('continue_practice')==='1')return;
       if(!/^[0-9a-f-]{36}$/i.test(String(first.review_id||'')))return;
       const current=location.pathname+location.search;
       const target='/registration-review/?return='+encodeURIComponent(current);
+      redirecting=true;
+      clearTimeout(timeout);
       location.replace(target);
     }catch(error){
       console.warn('Licensing registration check unavailable',error);
-    }finally{checking=false;clearTimeout(timeout);release();}
+    }finally{checking=false;if(!redirecting){clearTimeout(timeout);release();}}
   }
   void client.auth.getSession().then(({data})=>check(data?.session)).catch(release);
   client.auth.onAuthStateChange((event,session)=>{
