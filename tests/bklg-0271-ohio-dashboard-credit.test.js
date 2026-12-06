@@ -97,3 +97,20 @@ test('practice and licensing display use shared one-decimal precision',()=>{
  assert.match(code,/\(neutral\?practiceHours:hours\)\(progress\.total_minutes\)/)
  assert.match(code,/\(neutral\?practiceHours:hours\)\(progress\.night_minutes\)/)
 })
+
+test('Ohio red archive state consumes server evidence, not a client clock guess',()=>{
+ const a=code.indexOf('  function ohioDashboardRestrictedMinutes(')
+ const b=code.indexOf('  function floridaWorkCommuteMarkup(',a)
+ const {restricted,markup}=new Function(code.slice(a,b)+';return {restricted:ohioDashboardRestrictedMinutes,markup:ohioCreditMarkup}')()
+ const oh=driver('OH','TIPIC')
+ const d={start_time:'01:00',duration_minutes:70,ohio_credit:{license_stage:'TIPIC',prohibited_minutes:30}}
+ assert.equal(restricted(d,oh),30)
+ assert.match(markup(d,oh),/OHIO RESTRICTION · 30 MIN DO NOT COUNT/)
+ assert.equal(restricted({...d,ohio_credit:null},oh),0)
+ assert.equal(restricted(d,driver('OH','STATE_NEUTRAL')),0)
+ assert.equal(restricted(d,driver('FL','LEARNER')),0)
+ assert.equal(restricted(d,driver('OH','PROBATIONARY')),0)
+ assert.match(code,/\|\|ohioDashboardRestrictedMinutes\(d,driver\)>0/)
+ assert.match(code,/\$\{ohioCreditMarkup\(d,driver\)\}/)
+ assert.match(code,/function syncFloridaRecentWarnings\(\)\{\s*if\(String\(currentDriver\(\)\?\.home_state\|\|''\)\.toUpperCase\(\)!=='FL'\)return/)
+})
