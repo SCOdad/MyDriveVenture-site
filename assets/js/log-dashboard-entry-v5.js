@@ -36,7 +36,8 @@
   const qualifyingProgressInFlight=new Map();
 
   const esc=v=>String(v??'').replace(/[&<>'\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
-  const hours=m=>m==null?'—':(Number(m)/60).toFixed(2);
+  const hours=m=>m==null?'—':(Number(m)/60).toFixed(1);
+  const practiceHours=m=>m==null?'—':(Number(m)/60).toFixed(1);
   const STATE_NEUTRAL_PRACTICE_GOAL_HOURS=50;
   const STATE_NEUTRAL_NIGHT_GOAL_HOURS=10;
   const currentDriver=()=>model.drivers.find(d=>d.id===currentDriverId)||model.drivers[0]||null;
@@ -46,6 +47,16 @@
   const currentDisplayProgress=(driver=currentDriver())=>{
     const raw=currentProgress();
     if(isStateNeutral(driver))return raw;
+    // Ohio licensing must use the authenticated V2 revision-scoped credit
+    // projection, never driver_progress or the secondary profile estimate.
+    if(String(driver?.home_state||'').toUpperCase()==='OH'
+      && ['TIPIC','PROBATIONARY'].includes(String(driver?.license_stage||'').toUpperCase())){
+      const credit=model.ohio_credit_by_driver?.[driver.id]??null;
+      return {...raw,total_minutes:credit?.contract_version==='DV_CREDITED_DRIVE_TOTALS_V2'
+        ?Number(credit.credited_total_minutes||0):null,
+        night_minutes:credit?.contract_version==='DV_CREDITED_DRIVE_TOTALS_V2'
+        ?Number(credit.credited_night_minutes||0):null};
+    }
     const qualified=qualifyingProgressCache.get(currentDriverId);
     return {...raw,total_minutes:qualified?.total_minutes??null,night_minutes:qualified?.night_minutes??null};
   };
@@ -56,7 +67,7 @@
   const currentLicenseStatus=()=>licenseStatusCache.get(currentDriverId)??model.license_statuses?.find(s=>s.driver_id===currentDriverId)?.status??null;
 
   function hasSupportedRuleset(driver=currentDriver()){const state=String(driver?.home_state||'').trim().toUpperCase();return !!state&&(model.license_requirements||[]).some(r=>String(r.jurisdiction||'').trim().toUpperCase()===state)}
-  function isStateNeutral(driver=currentDriver()){return !!driver&&!hasSupportedRuleset(driver)}
+  function isStateNeutral(driver=currentDriver()){return !!driver&&(String(driver.license_stage||'').toUpperCase()==='STATE_NEUTRAL'||!hasSupportedRuleset(driver))}
   function requirement(type,fallback){if(isStateNeutral())return fallback;const s=currentLicenseStatus(),row=(s?.requirements||[]).find(r=>r.requirement_type===type);const n=Number(row?.value_text);return Number.isFinite(n)?n:fallback}
   function setCockpitMode(driver,license,progress,practiceTarget,nightTarget){
     const neutral=isStateNeutral(driver),set=(id,value)=>{const el=document.getElementById(id);if(el)el.innerHTML=value};
@@ -69,9 +80,9 @@
     const stage=document.getElementById('license-stage');if(stage)stage.textContent='State-neutral';
     const stageDate=document.getElementById('license-date');if(stageDate)stageDate.textContent='Practice only';
     const ageGate=document.getElementById('age-gate');if(ageGate)ageGate.textContent='Check your state rules';
-    const lh=document.getElementById('license-hours');if(lh)lh.textContent=`${hours(progress.total_minutes)} / ${practiceTarget.toFixed(1)} h`;
-    const lnh=document.getElementById('license-night-hours');if(lnh)lnh.textContent=`${hours(progress.night_minutes)} / ${nightTarget.toFixed(1)} h`;
-    const sign=document.getElementById('hours-sign');if(sign)sign.textContent=`${Math.max(0,practiceTarget-Number(hours(progress.total_minutes))).toFixed(1)} HOURS TO PRACTICE GOAL`;
+    const lh=document.getElementById('license-hours');if(lh)lh.textContent=`${practiceHours(progress.total_minutes)} / ${practiceTarget.toFixed(1)} h`;
+    const lnh=document.getElementById('license-night-hours');if(lnh)lnh.textContent=`${practiceHours(progress.night_minutes)} / ${nightTarget.toFixed(1)} h`;
+    const sign=document.getElementById('hours-sign');if(sign)sign.textContent=`${Math.max(0,practiceTarget-Number(progress.total_minutes)/60).toFixed(1)} HOURS TO PRACTICE GOAL`;
     return true
   }
   // Dashboard-only safety net for the Florida LEARNER 10 PM–6 AM rule.
@@ -113,6 +124,25 @@
       notice.push(`<div class="drive-fl-credit-pending" role="status">Florida credit review pending for ${pending} min. Logged time is preserved.</div>`);
     return notice.join('');
   }
+  // Ohio consumes only the authorized revision-scoped server projection.
+  // Do not infer a prohibited interval from clock time alone: statutory exceptions may apply.
+  function ohioDashboardRestrictedMinutes(d,driver){
+    if(String(driver?.home_state||'').toUpperCase()!=='OH'
+      ||!['TIPIC','PROBATIONARY'].includes(String(driver?.license_stage||'').toUpperCase())
+      ||d?.ohio_credit?.license_stage!==driver.license_stage)return 0;
+    return Math.max(0,Number(d.ohio_credit.prohibited_minutes)||0);
+  }
+  function ohioCreditMarkup(d,driver){
+    const excluded=ohioDashboardRestrictedMinutes(d,driver);
+    if(String(driver?.home_state||'').toUpperCase()!=='OH'||!['TIPIC','PROBATIONARY'].includes(String(driver?.license_stage||'').toUpperCase()))return '';
+    const credit=d?.ohio_credit;
+    const pending=credit?.license_stage===driver.license_stage?Math.max(0,Number(credit.pending_minutes)||0):0;
+    const notice=[];
+    if(excluded>0)notice.push(`<div class="drive-fl-restricted-eyebrow" role="status">OHIO RESTRICTION · ${excluded} MIN DO NOT COUNT</div><p class="drive-fl-credit-warning">${excluded} min do not count toward licensing requirements. The complete drive remains recorded.</p>`);
+    if(pending>0)notice.push(`<div class="drive-fl-credit-pending" role="status">Review needed for ${pending} min of this drive. Logged time is preserved.</div>`);
+    else if(d?.ohio_credit===null)notice.push('<div class="drive-fl-credit-pending" role="status">Drive eligibility could not be confirmed. Logged time is preserved.</div>');
+    return notice.join('');
+  }
   function floridaWorkCommuteMarkup(d){
     if(d?.fl_can_confirm_work!==true||(d?.florida_credit&&Number(d.florida_credit.pending_minutes||0)<=0))return '';
     return `<details class="fl-supervision-details">
@@ -149,20 +179,25 @@
     const driver=currentDriver();if(!driver||generation!==renderGeneration)return;
     const progress=currentDisplayProgress(driver),license=currentLicenseStatus(),practiceTarget=requirement('MinimumPracticeHours',STATE_NEUTRAL_PRACTICE_GOAL_HOURS),nightTarget=requirement('MinimumNightHours',STATE_NEUTRAL_NIGHT_GOAL_HOURS);
     const neutral=setCockpitMode(driver,license,progress,practiceTarget,nightTarget);
+    
+    const journeyCaption=document.querySelector('.journey-gauge .gauge-core span');
+    if(journeyCaption)journeyCaption.textContent='JOURNEY';
+    const nightCaption=document.querySelector('.night-gauge .gauge-core span');
+    if(nightCaption)nightCaption.textContent='NIGHT';
     const heading=document.getElementById('driver-heading');if(heading)heading.textContent=driver.display_name||'Drive Venture';
-    const kh=document.getElementById('kpi-hours');if(kh)kh.textContent=`${hours(progress.total_minutes)} h`;
-    const kn=document.getElementById('kpi-night');if(kn)kn.textContent=`${hours(progress.night_minutes)} h`;
+    const kh=document.getElementById('kpi-hours');if(kh)kh.textContent=`${(neutral?practiceHours:hours)(progress.total_minutes)} h`;
+    const kn=document.getElementById('kpi-night');if(kn)kn.textContent=`${(neutral?practiceHours:hours)(progress.night_minutes)} h`;
     const kd=document.getElementById('kpi-drives');if(kd)kd.textContent=String(progress.total_drives||0);
     const xp=document.getElementById('kpi-xp');if(xp)xp.textContent=String(progress.xp||0);
     const dashXp=document.getElementById('dash-xp');if(dashXp)dashXp.textContent=String(progress.xp||0);
     const stage=document.getElementById('license-stage');if(stage&&!neutral)stage.textContent=license?.current_stage_display||driver.license_stage||'—';
     const stageDate=document.getElementById('license-date');if(stageDate&&!neutral)stageDate.textContent=license?.stage_start_date||driver.level1_license_date||'—';
     const ageGate=document.getElementById('age-gate');if(ageGate&&!neutral)ageGate.textContent=license?(license.next_stage_display?`${license.next_stage_display}${license.next_milestone_date?` · ${license.next_milestone_date}`:''}`:'All time milestones reached'):'Loading…';
-    const lh=document.getElementById('license-hours');if(lh)lh.textContent=`${hours(progress.total_minutes)} / ${practiceTarget.toFixed(1)} h`;
-    const lnh=document.getElementById('license-night-hours');if(lnh)lnh.textContent=nightTarget>0?`${hours(progress.night_minutes)} / ${nightTarget.toFixed(1)} h`:'Not required for next stage';
+    const lh=document.getElementById('license-hours');if(lh)lh.textContent=`${(neutral?practiceHours:hours)(progress.total_minutes)} / ${practiceTarget.toFixed(1)} h`;
+    const lnh=document.getElementById('license-night-hours');if(lnh)lnh.textContent=nightTarget>0?`${(neutral?practiceHours:hours)(progress.night_minutes)} / ${nightTarget.toFixed(1)} h`:'Not required for next stage';
 
     const dash=document.querySelector('.dashboard-console');
-    if(dash){const p=progress.total_minutes!=null&&practiceTarget>0?Math.min(100,Math.max(0,Number(progress.total_minutes)/(practiceTarget*60)*100)):0,n=progress.night_minutes!=null&&nightTarget>0?Math.min(100,Math.max(0,Number(progress.night_minutes)/(nightTarget*60)*100)):0;dash.style.setProperty('--practice-p',String(p));dash.style.setProperty('--night-p',String(n));const sign=document.getElementById('hours-sign');if(sign&&!neutral)sign.textContent=progress.total_minutes==null?'QUALIFYING CREDIT PENDING':license?(license.next_stage_display?`${Math.max(0,practiceTarget-Number(progress.total_minutes)/60).toFixed(2)} HOURS TO ${String(license.next_stage_display).toUpperCase()}`:'LICENSE MILESTONES COMPLETE'):'Loading…'}
+    if(dash){const p=progress.total_minutes!=null&&practiceTarget>0?Math.min(100,Math.max(0,Number(progress.total_minutes)/(practiceTarget*60)*100)):0,n=progress.night_minutes!=null&&nightTarget>0?Math.min(100,Math.max(0,Number(progress.night_minutes)/(nightTarget*60)*100)):0;dash.style.setProperty('--practice-p',String(p));dash.style.setProperty('--night-p',String(n));const sign=document.getElementById('hours-sign');if(sign&&!neutral)sign.textContent=progress.total_minutes==null?'QUALIFYING CREDIT PENDING':license?(license.next_stage_display?`${Math.max(0,practiceTarget-Number(progress.total_minutes)/60).toFixed(1)} HOURS TO ${String(license.next_stage_display).toUpperCase()}`:'LICENSE MILESTONES COMPLETE'):'Loading…'}
 
     const vehicles=activeVehicles(),vehicleList=document.getElementById('vehicle-list');
     if(vehicleList)vehicleList.innerHTML=vehicles.length?vehicles.map(vehicleMarkup).join(''):'<li class="empty-state">No active vehicles yet.</li>';
@@ -170,7 +205,7 @@
     if(driveVehicle){const prior=driveVehicle.value;driveVehicle.innerHTML='<option value="">Choose a vehicle</option>'+vehicles.map(v=>`<option value="${esc(v.id)}">${esc(v.name)}</option>`).join('');if(vehicles.some(v=>v.id===prior))driveVehicle.value=prior;else{const primary=vehicles.find(v=>v.is_primary)||vehicles[0];if(primary)driveVehicle.value=primary.id}}
 
     const drives=currentDrives(),driveList=document.getElementById('drive-list');
-    if(driveList)driveList.innerHTML=drives.length?drives.map(d=>{const vehicleName=d.vehicle_name||'Vehicle',overlap=d.overlap||null,warning=overlap?.conflict_count?`<div class="drive-overlap-eyebrow" role="status">⚠ Potential time conflict · Overlaps ${Number(overlap.conflict_count)} other drive${Number(overlap.conflict_count)===1?'':'s'}</div>`:'';return `<li data-drive-id="${esc(d.id)}" class="drive-item${warning?' drive-item-overlap':''}${floridaDashboardRestrictedMinutes(d,driver)>0?' drive-item-fl-restricted':''}">${warning}${floridaCreditMarkup(d)}${floridaWorkCommuteMarkup(d)}<div class="drive-item-summary"><span><strong>${esc(d.drive_date)} · ${esc(d.start_time).slice(0,5)}–${esc(d.end_time).slice(0,5)}</strong><br><small>${esc(vehicleName)} · ${Math.round(Number(d.duration_minutes||0))} min${d.destination?` · ${esc(d.destination)}`:''}</small>${d.notes?`<br><small class="drive-notes-summary">Road notes: ${esc(d.notes)}</small>`:''}</span><span class="pill">${esc(d.source)}</span></div><a class="drive-detail-trigger" href="#drive-detail" data-drive-detail-id="${esc(d.id)}">View details →</a></li>`}).join(''):'<li class="empty-state">No drives logged yet.</li>';
+    if(driveList)driveList.innerHTML=drives.length?drives.map(d=>{const vehicleName=d.vehicle_name||'Vehicle',overlap=d.overlap||null,warning=overlap?.conflict_count?`<div class="drive-overlap-eyebrow" role="status">⚠ Potential time conflict · Overlaps ${Number(overlap.conflict_count)} other drive${Number(overlap.conflict_count)===1?'':'s'}</div>`:'';return `<li data-drive-id="${esc(d.id)}" class="drive-item${warning?' drive-item-overlap':''}${(floridaDashboardRestrictedMinutes(d,driver)>0||ohioDashboardRestrictedMinutes(d,driver)>0)?' drive-item-fl-restricted':''}">${warning}${floridaCreditMarkup(d)}${ohioCreditMarkup(d,driver)}${floridaWorkCommuteMarkup(d)}<div class="drive-item-summary"><span><strong>${esc(d.drive_date)} · ${esc(d.start_time).slice(0,5)}–${esc(d.end_time).slice(0,5)}</strong><br><small>${esc(vehicleName)} · ${Math.round(Number(d.duration_minutes||0))} min${d.destination?` · ${esc(d.destination)}`:''}</small>${d.notes?`<br><small class="drive-notes-summary">Road notes: ${esc(d.notes)}</small>`:''}</span><span class="pill">${esc(d.source)}</span></div><a class="drive-detail-trigger" href="#drive-detail" data-drive-detail-id="${esc(d.id)}">View details →</a></li>`}).join(''):'<li class="empty-state">No drives logged yet.</li>';
 
     const awards=currentAwards(),questList=document.getElementById('quest-list');
     if(questList)questList.innerHTML=awards.length?awards.map(q=>`<li class="quest-item" data-quest-help="${esc(q.quest?.description||'')}"><div><strong class="quest-help-target" tabindex="0">${esc(q.quest?.name||q.quest_key)}</strong><br><small>${new Date(q.awarded_at).toLocaleDateString()}</small></div><span class="pill">+${Number(q.xp_awarded||0)} XP</span></li>`).join(''):'<li class="empty-state">Quest awards will appear here as drives earn them.</li>';
@@ -193,7 +228,7 @@
     }
     const lh=document.getElementById('license-hours');if(lh)lh.textContent=`${hours(progress.total_minutes)} / ${practiceTarget.toFixed(1)} h`;
     const lnh=document.getElementById('license-night-hours');if(lnh)lnh.textContent=nightTarget>0?`${hours(progress.night_minutes)} / ${nightTarget.toFixed(1)} h`:'Not required for next stage';
-    const sign=document.getElementById('hours-sign');if(sign)sign.textContent=progress.total_minutes==null?'QUALIFYING CREDIT PENDING':license.next_stage_display?`${Math.max(0,practiceTarget-Number(progress.total_minutes)/60).toFixed(2)} HOURS TO ${String(license.next_stage_display).toUpperCase()}`:'LICENSE MILESTONES COMPLETE';
+    const sign=document.getElementById('hours-sign');if(sign)sign.textContent=progress.total_minutes==null?'QUALIFYING CREDIT PENDING':license.next_stage_display?`${Math.max(0,practiceTarget-Number(progress.total_minutes)/60).toFixed(1)} HOURS TO ${String(license.next_stage_display).toUpperCase()}`:'LICENSE MILESTONES COMPLETE';
     window.dispatchEvent(new CustomEvent('dv:license-status-updated',{detail:{model,driverId:currentDriverId,driver,progress,license,generation}}));
   }
 
@@ -281,6 +316,7 @@
   }
 
   function syncFloridaRecentWarnings(){
+    if(String(currentDriver()?.home_state||'').toUpperCase()!=='FL')return;
     const list=document.getElementById('drive-list');if(!list)return;
     for(const drive of currentDrives()){
       const card=[...list.querySelectorAll('[data-drive-id]')].find(x=>x.dataset.driveId===String(drive.id));
@@ -392,7 +428,7 @@
     floridaCreditInFlight.clear();
     qualifyingProgressCache.clear();
     qualifyingProgressInFlight.clear();
-    if(!currentDriverId||!model.drivers.some(d=>d.id===currentDriverId)){let savedDriverId='';try{savedDriverId=localStorage.getItem('dv.log.driver')||''}catch(_){}currentDriverId=model.drivers.some(d=>d.id===savedDriverId)?savedDriverId:(model.drivers[0]?.id||'')}
+    if(!currentDriverId||!model.drivers.some(d=>d.id===currentDriverId)){let savedDriverId='';try{savedDriverId=localStorage.getItem('dv.log.driver')||''}catch(_){}const requestedDriverId=new URLSearchParams(location.search).get('driver');currentDriverId=model.drivers.some(d=>d.id===requestedDriverId)?requestedDriverId:model.drivers.some(d=>d.id===savedDriverId)?savedDriverId:(model.drivers[0]?.id||'')}
     if(!currentDriverId)throw new Error('Dashboard: no active driver is linked to this account yet.');
     if(driverSelect){driverSelect.innerHTML=orderedDrivers().map(d=>`<option value="${esc(d.id)}">${esc(d.display_name||'Driver')}${getAccessMode(d.id)==='VIEW'?' · View only':''}</option>`).join('');driverSelect.value=currentDriverId}
     if(driverSwitcher)driverSwitcher.hidden=model.drivers.length<=1;
