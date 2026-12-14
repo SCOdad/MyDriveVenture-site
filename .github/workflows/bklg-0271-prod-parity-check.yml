@@ -1,0 +1,30 @@
+name: BKLG-0271 read-only production asset verification
+on:
+  push:
+    branches: [bklg-0271-prod-parity-check]
+permissions:
+  contents: read
+jobs:
+  production-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1c6f69a8804300984514ccac0a2ea1c5d05a1e24
+      - name: Compare all changed assets against actual production bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          fail=0
+          for path in assets/css/log-game-dv03.css assets/js/family-bootstrap.js assets/js/family-license-stages.js assets/js/family.js assets/js/log-dashboard-entry-v5.js assets/js/log-game-polish.js assets/js/registration-review-guard.js assets/js/registration-review.js family/index.html log/index.html registration-review/index.html; do
+            route="$path"
+            case "$path" in */index.html) route="${path%index.html}";; esac
+            if curl --fail --silent --show-error --location --max-time 15 -H 'Cache-Control: no-cache' "https://mydriveventure.com/$route?bklg0271=1c6f69a8804300984514ccac0a2ea1c5d05a1e24" -o /tmp/prod-file && cmp -s "$path" /tmp/prod-file; then
+              echo "PASS $path $(git hash-object "$path")"
+            else
+              echo "FAIL $path"
+              fail=1
+            fi
+          done
+          exit "$fail"
