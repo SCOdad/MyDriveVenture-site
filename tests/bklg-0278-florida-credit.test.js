@@ -125,6 +125,6 @@ test('dashboard card shows deterministic red-brow restriction even without async
  assert.equal(restricted({...drive,florida_credit:{license_stage:'STATE_NEUTRAL',prohibited_minutes:16}},driver),0);
  assert.equal(restricted({...drive,start_time:'invalid'},driver),0);
  assert.equal(restricted({...drive,duration_minutes:1500},driver),0);
- assert.match(source,/floridaDashboardRestrictedMinutes\(d,driver\)>0\?' drive-item-fl-restricted'/);
+ assert.match(source,/floridaDashboardRestrictedMinutes\(d,driver\)>0\|\|ohioDashboardRestrictedMinutes\(d,driver\)>0\)\?' drive-item-fl-restricted'/);
  assert.match(source,/const count=floridaDashboardRestrictedMinutes\(drive,currentDriver\(\)\)/);
 });

@@ -35,8 +35,8 @@ test('all licensing gauges use authenticated profile licensing requirements',()=
   assert.doesNotMatch(dashboard,/const progress=currentProgress\(\),license=currentLicenseStatus\(\)/);
 });
 
-test('Family Hub, Profile and Driver Console expose identical two-decimal qualifying hours',()=>{
-  assert.match(dashboard,/const hours=m=>m==null\?'—':\(Number\(m\)\/60\)\.toFixed\(2\)/);
+test('Driver Console rounds to one decimal while Family Hub and Profile retain existing precision',()=>{
+  assert.match(dashboard,/const hours=m=>m==null\?'—':\(Number\(m\)\/60\)\.toFixed\(1\)/);
   assert.match(family,/row\.querySelector\('strong'\)\.textContent=\x60\$\{Number\(n\.actual\.toFixed\(2\)\)\}/);
   assert.match(profile,/maximumFractionDigits:2/);
   assert.equal((45/60).toFixed(2),'0.75');
