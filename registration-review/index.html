@@ -31,7 +31,7 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header"><div class="nav">
     <a class="brand" href="/" aria-label="Drive Venture home"><img src="/assets/images/dv-logo-primary.png" alt="Drive Venture"></a>
-    <nav aria-label="Primary"><ul><li><a href="/family/">Family &amp; Profiles</a></li><li><a href="/log/">Driver Console</a></li></ul></nav>
+    <nav aria-label="Primary"><ul><li id="review-nav-family"><a href="/family/" data-review-exit>Family &amp; Profiles</a></li><li><a href="/log/" data-review-exit>Driver Console</a></li></ul></nav>
   </div></header>
   <main id="main" class="review-main">
     <section class="review-card" aria-labelledby="review-title">
@@ -63,18 +63,23 @@
       </div>
       <div id="review-driver" hidden>
         <p>Your linked grown-up must confirm these licensing details. You can still record practice drives using state-neutral tracking while the review is pending.</p>
-        <div class="review-actions"><a class="review-link" href="/log/?continue_practice=1">Continue practice tracking</a></div>
+        <div class="review-actions"><a class="review-link" href="/log/" data-review-exit>Continue practice tracking</a></div>
       </div>
-      <div id="review-success" hidden><h2 id="review-success-name" tabindex="-1"></h2><div class="review-actions"><button id="review-more" type="button">Set up other drivers</button><a class="review-link secondary" href="/family/?registration_review_later=1">Go to Family Hub</a><a id="review-go-driver" class="review-link secondary" href="/log/">Go to driver</a></div></div>
+      <div id="review-success" hidden><h2 id="review-success-name" tabindex="-1"></h2><div class="review-actions"><button id="review-more" type="button">Set up other drivers</button><a class="review-link secondary" href="/family/" data-review-exit>Go to Family Hub</a><a id="review-go-driver" class="review-link secondary" href="/log/" data-review-exit>Go to driver</a></div></div>
       <div id="review-complete" hidden>
         <p>There are no pending registration changes for this account.</p>
         <div class="review-actions"><a class="review-link" href="/family/">Go to Family Hub</a></div>
+      </div>
+      <div id="review-defer-actions" hidden>
+        <div class="review-actions"><button id="review-defer" class="secondary" type="button">Review Later</button></div>
+        <p class="review-info">You can continue using Drive Venture. Unconfirmed drivers remain in state-neutral practice tracking, and we'll remind you at your next sign-in.</p>
       </div>
       <p id="review-status" class="review-status" role="status" aria-live="polite"></p>
     </section>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/log/config.js"></script>
-  <script src="/assets/js/registration-review.js?v=20261205-0271-selection1"></script>
+  <script src="/assets/js/registration-review-session.js?v=20261220-review-session2"></script>
+  <script src="/assets/js/registration-review.js?v=20261220-review-session2"></script>
 </body>
 </html>

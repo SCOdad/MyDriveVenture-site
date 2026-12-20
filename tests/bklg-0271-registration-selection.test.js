@@ -11,7 +11,7 @@ async function setup(initial,{fail=false}={}){
  let pending=initial.slice()
  const fetch=async(_url,opts)=>{const input=JSON.parse(opts.body);requests.push(input);if(input.action==='registration_reviews')return {ok:true,json:async()=>({ok:true,pending_reviews:pending})};if(fail)return {ok:false,json:async()=>({ok:false,error:'Save failed'})};pending=pending.filter(r=>r.review_id!==input.review_id);return {ok:true,json:async()=>({ok:true,result:{ok:true}})}}
  const auth={getSession:async()=>({data:{session:{access_token:'test'}}})}
- vm.runInNewContext(code,{document:{getElementById:get},window:{DV_APP_CONFIG:{supabaseUrl:'https://example.test',publishableKey:'key'},supabase:{createClient:()=>({auth})}},location:{search:'?review=first'},URLSearchParams,Option:function(label,value){this.label=label;this.value=value},fetch})
+ vm.runInNewContext(code,{document:{getElementById:get,querySelectorAll:()=>[]},window:{DV_APP_CONFIG:{supabaseUrl:'https://example.test',publishableKey:'key'},supabase:{createClient:()=>({auth})}},location:{search:'?review=first'},URLSearchParams,Option:function(label,value){this.label=label;this.value=value},fetch})
  await new Promise(resolve=>setImmediate(resolve))
  return {get,requests,async select(id){get('review-picker').value=id;get('review-picker').listeners.change()},async save(stage){get('review-license-stage').value=stage;get('review-issue-date').value='2026-11-01';get('review-confirm').checked=true;await get('review-form').listeners.submit({preventDefault(){}})}}
 }
