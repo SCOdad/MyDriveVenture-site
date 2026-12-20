@@ -12,6 +12,7 @@ on:
       - 'family/index.html'
       - 'tests/bklg-0287-registration-review-session.test.js'
       - 'tests/bklg-0287-registration-review-guard.test.js'
+      - 'tests/bklg-0271-registration-selection.test.js'
       - 'registration-review/index.html'
       - 'tests/bklg-0271-ohio-family-onboarding.test.js'
       - 'assets/js/log-dashboard-entry-v5.js'
@@ -29,7 +30,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/bklg-0271-ohio-family-onboarding.test.js tests/bklg-0271-ohio-dashboard-credit.test.js tests/bklg-0287-registration-review-session.test.js tests/bklg-0287-registration-review-guard.test.js
+      - run: node --test tests/bklg-0271-ohio-family-onboarding.test.js tests/bklg-0271-ohio-dashboard-credit.test.js tests/bklg-0287-registration-review-session.test.js tests/bklg-0287-registration-review-guard.test.js tests/bklg-0271-registration-selection.test.js
   dev-source-parity:
     runs-on: ubuntu-latest
     timeout-minutes: 9
