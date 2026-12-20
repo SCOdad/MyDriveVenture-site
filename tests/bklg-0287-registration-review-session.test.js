@@ -17,7 +17,7 @@ function setup({path='/log/',current=session(),rows=[pending()],shared=storage()
  const exits=['/family/','/log/','/family/','/log/'].map(href=>Object.assign(element(),{href}));
  const location={origin,pathname:target.pathname,search:target.search,replace:s=>redirected.push(s),assign:s=>redirected.push(s)};
  const auth={getSession:async()=>({data:{session:sessionValue}}),onAuthStateChange:fn=>authChange=fn};
- const window={location,atob,sessionStorage:shared,DV_APP_CONFIG:{supabaseUrl:'https://dev.example.test',publishableKey:'public'},supabase:{createClient:()=>({auth})}};
+ const window={location,atob,localStorage:shared,DV_APP_CONFIG:{supabaseUrl:'https://dev.example.test',publishableKey:'public'},supabase:{createClient:()=>({auth})}};
  const root={hidden:true,removeAttribute(){this.hidden=false},setAttribute(){this.hidden=true}};
  const document={documentElement:root,getElementById:id=>elements[id]??=element(),querySelectorAll:()=>exits};
  const fetch=async(_url,options)=>{const payload=JSON.parse(options.body);calls.push(payload);return fetchImpl?fetchImpl(payload):{ok:responseOk,json:async()=>({ok:true,pending_reviews:rows})}};
@@ -81,6 +81,13 @@ test('continuing after a completed review retains remaining pending review',asyn
  const h=await enter({path:'/family/',shared:r.shared,rows:[b]});
  assert.equal(h.redirected.length,0);assert.equal(h.elements['registration-review-reminder'].hidden,false);
 });
+test('an independent same-browser tab shares only the currently authenticated session deferral',async()=>{
+ const a=setup();a.api.defer(session());
+ const b=await enter({path:'/family/',shared:a.shared,current:session()});
+ assert.equal(b.redirected.length,0);
+ const independent=await enter({path:'/family/',current:session()});
+ assert.equal(independent.redirected.length,1);
+});
 test('identity binds deferral to real signed-in session, survives token refresh, not new sign-in or other user',async()=>{
  const r=setup();assert.equal(r.api.defer(session()),true);
  assert.equal(r.api.isDeferred(session('grownup','session-1',1)),true);
@@ -140,8 +147,8 @@ test('review deferral never applies after account changes beneath the review pag
 test('same guard and session helper are loaded in order on both entry paths with fresh cache keys',()=>{
  for(const path of ['family/index.html','log/index.html']){
   const html=fs.readFileSync(path,'utf8');
-  assert.match(html,/registration-review-session\.js\?v=20261220-review-session1/);
-  assert.match(html,/registration-review-guard\.js\?v=20261220-review-session1/);
+  assert.match(html,/registration-review-session\.js\?v=20261220-review-session2/);
+  assert.match(html,/registration-review-guard\.js\?v=20261220-review-session2/);
   assert.ok(html.indexOf('registration-review-session.js')<html.indexOf('registration-review-guard.js'));
  }
  const html=fs.readFileSync('registration-review/index.html','utf8');

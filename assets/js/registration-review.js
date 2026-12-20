@@ -92,7 +92,7 @@
     }
     try{
       const {data,error}=await client.auth.getSession();
-      if(error||!reviewSessionId||deferral?.identity(data?.session)!==reviewSessionId||!deferral?.defer(data?.session))throw new Error('Unable to remember your choice for this sign-in. Please sign in again or enable browser session storage.');
+      if(error||!reviewSessionId||deferral?.identity(data?.session)!==reviewSessionId||!deferral?.defer(data?.session))throw new Error('Unable to remember your choice for this sign-in. Please sign in again or enable browser storage.');
       location.assign(target);
     }catch(error){status.textContent=error.message||'Unable to continue. Please try again.'}
   }

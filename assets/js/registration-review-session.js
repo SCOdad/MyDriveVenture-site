@@ -1,5 +1,6 @@
 (()=>{
   // Navigation convenience only; never changes the server's pending review or licensing authority.
+  // localStorage shares the dismissal across tabs; a new JWT session ID never matches.
   const key='dv.registration-review.session.v1';
   function identity(session){
     try{
@@ -14,15 +15,15 @@
   }
   function isDeferred(session){
     const id=identity(session);
-    try{return Boolean(id&&window.sessionStorage.getItem(key)===id)}catch(_){return false}
+    try{return Boolean(id&&window.localStorage.getItem(key)===id)}catch(_){return false}
   }
   function defer(session){
     const id=identity(session);
     if(!id)return false;
-    try{window.sessionStorage.setItem(key,id);return isDeferred(session)}catch(_){return false}
+    try{window.localStorage.setItem(key,id);return isDeferred(session)}catch(_){return false}
   }
   function clear(session){
-    try{if(!session||isDeferred(session))window.sessionStorage.removeItem(key)}catch(_){}
+    try{if(!session||isDeferred(session))window.localStorage.removeItem(key)}catch(_){}
   }
   function destination(raw,fallback='/family/'){
     try{

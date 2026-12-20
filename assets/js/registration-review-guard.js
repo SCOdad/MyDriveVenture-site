@@ -38,7 +38,7 @@
       if(!Array.isArray(pending))return;
       if(!pending.length){deferral?.clear(session);reminder(0);return}
       const first=pending[0];
-      // A deliberate deferral lasts for this authenticated tab session, not one URL.
+      // A deliberate deferral lasts for this authenticated browser session, not one URL.
       // Re-read server authority on each entry; driver-only access remains practice-only.
       const canComplete=pending.some(r=>r.can_complete===true);
       const practiceRoute=location.pathname==='/log/';
