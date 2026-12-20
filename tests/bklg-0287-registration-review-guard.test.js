@@ -4,14 +4,14 @@ const fs=require('node:fs')
 const vm=require('node:vm')
 const source=fs.readFileSync('assets/js/registration-review-guard.js','utf8')
 
-async function simulate(pathname,search,canComplete,authenticated=true){
+async function simulate(pathname,search,canComplete,authenticated=true,deferred=false){
   let navigated=null, released=false
   const label={textContent:''}, notice={hidden:true,querySelector:()=>label}
   const document={documentElement:{removeAttribute(){released=true},setAttribute(){released=false}},getElementById:()=>notice}
   const session=authenticated?{access_token:'test-session'}:null
   const location={pathname,search,replace(value){navigated=value}}
   const auth={getSession:async()=>({data:{session}}),onAuthStateChange(){}}
-  const window={DV_APP_CONFIG:{supabaseUrl:'https://example.supabase.co',publishableKey:'test'},
+  const window={DVRegistrationReviewSession:{identity:()=> 'session',isDeferred:()=>deferred,clear(){}},DV_APP_CONFIG:{supabaseUrl:'https://example.supabase.co',publishableKey:'test'},
     supabase:{createClient(){return{auth}}}}
   const fetch=async()=>({ok:true,json:async()=>({pending_reviews:[{
     review_id:'11111111-1111-4111-8111-111111111111',
@@ -35,7 +35,7 @@ test('driver entering Driver Console is redirected',async()=>{
   assert.equal(new URL(url.navigated,'https://example.test').searchParams.has('review'),false)
 })
 test('driver may explicitly continue basic state-neutral practice',async()=>{
-  assert.equal((await simulate('/log/','?continue_practice=1',false)).navigated,null)
+  assert.equal((await simulate('/log/','',false,true,true)).navigated,null)
 })
 test('grown-up cannot bypass required review using practice query',async()=>{
   const url=await simulate('/log/','?continue_practice=1',true)
@@ -48,13 +48,13 @@ test('signed-out user is not redirected',async()=>{
 
 test('guardian defers navigation without clearing pending review',async()=>{
   for(const path of ['/family/','/log/']){
-    const r=await simulate(path,'?registration_review_later=1',true)
+    const r=await simulate(path,'',true,true,true)
     assert.equal(r.navigated,null)
     assert.equal(r.notice,'1 driver awaiting registration review')
     assert.equal(r.released,true)
   }
 })
-test('driver cannot use guardian deferral flag',async()=>{
+test('driver cannot use obsolete guardian deferral flag',async()=>{
  const r=await simulate('/log/','?registration_review_later=1',false)
  assert.match(r.navigated,/^\/registration-review\//)
 })
