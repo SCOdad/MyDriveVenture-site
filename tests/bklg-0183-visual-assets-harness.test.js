@@ -80,8 +80,8 @@ test('DV03 registry covers deployed BASE Autumn Halloween backgrounds including 
   vm.runInNewContext(source,context);
   const registry=context.window.DV03_VISUAL_ASSET_REGISTRY;
   const backgrounds=registry.assets.filter(x=>x.layer==='background');
-  const themes=['normal','autumn','halloween'];
-  const expectedSlots=['L01','L02','L03','L04','L05','L06','L07','L08','L09','L10','L11','L12','L13','L14','L15','L16','L17','L18','L19','L20'];
+  const themes=['normal','autumn','halloween','winter','spring'];
+  const expectedSlots=Array.from({length:27},(_,i)=>'L'+String(i+1).padStart(2,'0'));
   for(const theme of themes)for(const slot of expectedSlots){
     assert.ok(backgrounds.some(x=>x.theme===theme&&x.slot===slot),`${theme} ${slot} should be registered`);
   }
@@ -115,8 +115,9 @@ test('DV03 registry maps all deployed background destinations including Q000091 
   vm.runInNewContext(source,context);
   const registry=context.window.DV03_VISUAL_ASSET_REGISTRY;
   const unconnected=registry.assets.filter(x=>x.layer==='background'&&x.questKeys.length===0);
-  assert.equal(unconnected.length,0);
-  assert.deepEqual(Array.from(registry.destinations.slice(13).map(x=>x.questKeys[0])),['Q000091','Q000092','Q000093','Q000094','Q000095','Q000096','Q000097']);
+  assert.equal(unconnected.length,15);
+  assert.deepEqual([...new Set(Array.from(unconnected,x=>x.slot))].sort(),['L22','L23','L24']);
+  assert.deepEqual(Array.from(registry.destinations.slice(13,20).map(x=>x.questKeys[0])),['Q000091','Q000092','Q000093','Q000094','Q000095','Q000096','Q000097']);
   assert.ok(registry.assets.filter(x=>x.layer==='background'&&x.questKeys.length>0).every(x=>!x.status.includes('Not connected')));
 });
 
@@ -125,9 +126,11 @@ test('theme inventory distinguishes deployed background counts from total assets
   const context={window:{}};vm.runInNewContext(source,context);
   const registry=context.window.DV03_VISUAL_ASSET_REGISTRY;
   const count=theme=>({backgrounds:registry.assets.filter(x=>x.theme===theme&&x.layer==='background').length,total:registry.assets.filter(x=>x.theme===theme).length});
-  assert.deepEqual(count('normal'),{backgrounds:20,total:29});
-  assert.deepEqual(count('autumn'),{backgrounds:20,total:20});
-  assert.deepEqual(count('halloween'),{backgrounds:20,total:21});
+  assert.deepEqual(count('normal'),{backgrounds:27,total:36});
+  assert.deepEqual(count('autumn'),{backgrounds:27,total:27});
+  assert.deepEqual(count('halloween'),{backgrounds:27,total:28});
+  assert.deepEqual(count('winter'),{backgrounds:27,total:27});
+  assert.deepEqual(count('spring'),{backgrounds:27,total:27});
   assert.match(read('assets/js/operator-visual-assets.js'),/backgrounds\.length} backgrounds · \$\{themed\.length} total assets/);
 });
 
@@ -169,7 +172,7 @@ test('visual assets reuses Dictionary-style live quest search as a non-persisten
 
 test('BKLG-0183 harness cache-busts the Halloween registry update',()=>{
   const html=read('operator/visual-assets/index.html');
-  assert.match(html,/dv03-visual-asset-registry\.js\?v=20261003-destinations2/);
+  assert.match(html,/dv03-visual-asset-registry\.js\?v=20261230-seasonal1/);
 });
 
 test('theme calendar partitions BASE around a fixed annual theme',()=>{

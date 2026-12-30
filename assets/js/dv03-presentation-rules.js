@@ -23,7 +23,11 @@
     Q000094:{scene:'sushi-restaurant',label:'Sushi Restaurant',src:'/assets/images/dv03/layers/DV03-BACKGROUND-BASE-L17-SUSHI-RESTAURANT.png'},
     Q000095:{scene:'ice-cream-shop',label:'Ice Cream Shop',src:'/assets/images/dv03/layers/DV03-BACKGROUND-BASE-L18-ICE-CREAM-SHOP.png'},
     Q000096:{scene:'taco-shop',label:'Taco Shop',src:'/assets/images/dv03/layers/DV03-BACKGROUND-BASE-L19-TACO-SHOP.png'},
-    Q000097:{scene:'airport',label:'Airport',src:'/assets/images/dv03/layers/DV03-BACKGROUND-BASE-L20-AIRPORT.png'}
+    Q000097:{scene:'airport',label:'Airport',src:'/assets/images/dv03/layers/DV03-BACKGROUND-BASE-L20-AIRPORT.png'},
+    Q000109:{scene:'gym',label:'Gym',src:'/assets/images/dv03/layers/DV03-BACKGROUND-BASE-L21-GYM.png'},
+    Q000110:{scene:'farm',label:'Farm',src:'/assets/images/dv03/layers/DV03-BACKGROUND-BASE-L25-FARM.png'},
+    Q000111:{scene:'deli',label:'Deli',src:'/assets/images/dv03/layers/DV03-BACKGROUND-BASE-L26-DELI.png'},
+    Q000117:{scene:'restaurant',label:'Restaurant',src:'/assets/images/dv03/layers/DV03-BACKGROUND-BASE-L27-RESTAURANT.png'}
   });
 
   let themeCalendarState={loaded:false,exists:false,version:0,rules:[]};
