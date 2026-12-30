@@ -57,10 +57,43 @@ test('BKLG-0183 composer matches the Driver Console windshield and Hero geometry
   assert.match(read('assets/js/operator-visual-assets.js'),/stage-windshield[^\n]*\$\{pieces.join\(''\)\}[^\n]*<\/div>\$\{sign\}\$\{hud\}/);
 });
 
+test('Composer uses existing cockpit selection for uncropped 16:9 artwork and keeps the HUD independent',()=>{
+  const css=read('assets/css/operator-visual-assets.css');
+  assert.match(css,/\.stage-windshield\.stage-artwork\{height:auto;aspect-ratio:16\/9;border:0\}/);
+  assert.match(css,/\.stage-windshield\.stage-artwork:after\{display:none\}/);
+  assert.match(css,/\.stage-artwork \.stage-layer\.background\{object-fit:contain\}/);
+  assert.match(css,/\.stage-artwork \.stage-layer\.hero\{inset:0;width:100%;height:100%;max-width:none;object-fit:contain/);
+  const context={window:{}};
+  vm.runInNewContext(read('assets/js/dv03-visual-asset-registry.js'),context);
+  const registry=context.window.DV03_VISUAL_ASSET_REGISTRY;
+  const stage={innerHTML:''},summary={textContent:''};
+  const composerSelects=new Map([
+    ['background',{value:'DV-UX-DV03-BACKGROUND-DELI'}],
+    ['cockpit',{value:'DV-UX-DV03-COCKPIT-FRAME'}],
+    ['hud',{value:'DV-UX-DV03-HUD'}],
+    ['sign',{value:'DV-UX-DV03-MILESTONE-SIGN'}],
+    ['hero',{value:'DV-CHAR-PARKER-DV03-HERO'}]
+  ]);
+  const js=read('assets/js/operator-visual-assets.js');
+  const render=js.slice(js.indexOf('  function layerZ('),js.indexOf('  const CAL_KEY='));
+  const env={registry,composerSelects,document:{getElementById:id=>id==='composer-stage'?stage:summary},esc:String,themeName:String,layerName:String};
+  for(const cockpitOn of [true,false])for(const hudOn of [true,false]){
+    composerSelects.get('cockpit').value=cockpitOn?'DV-UX-DV03-COCKPIT-FRAME':'';
+    composerSelects.get('hud').value=hudOn?'DV-UX-DV03-HUD':'';
+    vm.runInNewContext(render+'\nrenderComposer();',env);
+    assert.equal(stage.innerHTML.includes('stage-windshield stage-artwork'),!cockpitOn);
+    assert.equal(stage.innerHTML.includes('class="stage-layer cockpit"'),cockpitOn);
+    assert.equal(stage.innerHTML.includes('class="stage-hud"'),hudOn);
+    assert.ok(stage.innerHTML.includes('class="stage-sign"'));
+    assert.ok(stage.innerHTML.includes('class="stage-layer hero"'));
+    assert.ok(stage.innerHTML.includes('DV03-BACKGROUND-BASE-L26-DELI.png'));
+  }
+});
+
 test('BKLG-0228/0232 composer repair cache-busts both CSS and JS',()=>{
   const html=read('operator/visual-assets/index.html');
-  assert.match(html,/operator-visual-assets\.css\?v=20261230-composer1/);
-  assert.match(html,/operator-visual-assets\.js\?v=20261230-composer1/);
+  assert.match(html,/operator-visual-assets\.css\?v=20261230-composer2/);
+  assert.match(html,/operator-visual-assets\.js\?v=20261230-composer2/);
 });
 
 test('BKLG-0183 registers Halloween Park canary without changing canonical Park or Hero',()=>{

@@ -94,6 +94,9 @@ for(const width of [390,760,761,1280]){
     const sign=stage.locator('.stage-sign');
     const signChoice=page.locator('[data-composer-layer="sign"]');
     const backgroundChoice=page.locator('[data-composer-layer="background"]');
+    const cockpitChoice=page.locator('[data-composer-layer="cockpit"]');
+    const hudChoice=page.locator('[data-composer-layer="hud"]');
+    const hud=stage.locator('.stage-hud');
     await expect(stage).toBeVisible();
     for(const label of ['BASE · Park','Winter · Coffee Shop','BASE · Coffee Shop','BASE · Church','Spring · Park']){
       await backgroundChoice.selectOption({label});
@@ -116,6 +119,26 @@ for(const width of [390,760,761,1280]){
       expect(s.x+s.width).toBeLessThanOrEqual(w.x+w.width+1);
       expect(await stage.locator('.stage-windshield .stage-hud').count()).toBe(0);
     }
+    await backgroundChoice.selectOption({label:'BASE · Deli'});
+    await expect(hud).toBeVisible();
+    await cockpitChoice.selectOption('');
+    await expect(windshield).toHaveClass(/stage-artwork/);
+    await expect(cockpit).toHaveCount(0);
+    await expect.poll(()=>background.evaluate(e=>e.complete&&e.naturalWidth>0)).toBe(true);
+    const artwork=await windshield.boundingBox();
+    expect(artwork.width/artwork.height).toBeCloseTo(16/9,2);
+    expect(await background.evaluate(e=>getComputedStyle(e).objectFit)).toBe('contain');
+    await expect(hud).toBeVisible();
+    await hudChoice.selectOption('');
+    await expect(hud).toHaveCount(0);
+    await expect(windshield).toHaveClass(/stage-artwork/);
+    await cockpitChoice.selectOption({label:'BASE · DV03 Cockpit Frame'});
+    await expect(windshield).not.toHaveClass(/stage-artwork/);
+    await expect(hud).toHaveCount(0);
+    await hudChoice.selectOption({label:'BASE · DV03 HUD'});
+    await expect(hud).toBeVisible();
+    const resumed=await windshield.boundingBox();
+    expect(resumed.height).toBeCloseTo(driver.layerHeight+5,0);
     await signChoice.selectOption('');
     await expect(sign).toHaveCount(0);
     await expect(hero).toBeVisible();

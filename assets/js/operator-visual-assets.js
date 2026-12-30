@@ -155,6 +155,7 @@
   function renderComposer(){
     const stage=document.getElementById('composer-stage');
     const selected=[...composerSelects.entries()].map(([layer,select])=>registry.find(select.value)).filter(Boolean).sort((a,b)=>layerZ(a.layer)-layerZ(b.layer));
+    const hasCockpit=selected.some(asset=>asset.layer==='cockpit'&&asset.kind==='image'&&asset.src);
     const pieces=[];
     let sign='',hud='';
     selected.forEach(asset=>{
@@ -170,10 +171,10 @@
       }else if(asset.composer?.type==='milestone-sign'){
         sign='<div class="stage-sign-strip"><div class="stage-sign"><span>NEXT LICENSE MILESTONE</span><strong>12.5 HOURS TO GO</strong></div></div>';
       }else if(asset.composer?.type==='hud'){
-        hud='<div class="stage-hud"><span>JOURNEY 75%</span><span>NIGHT 4.2 HRS</span></div>';
+        hud='<section class="stage-hud" aria-label="Sample Driver Console HUD"><div class="stage-hud-value"><span>JOURNEY</span><strong>75%</strong></div><div class="stage-hud-value"><span>NIGHT</span><strong>4.2 HRS</strong></div></section>';
       }
     });
-    stage.innerHTML=`<div class="stage-windshield" aria-label="Windshield preview">${pieces.join('')}</div>${sign}${hud}`;
+    stage.innerHTML=`<div class="stage-windshield${hasCockpit?'':' stage-artwork'}" aria-label="${hasCockpit?'Windshield preview':'Full artwork preview'}">${pieces.join('')}</div>${sign}${hud}`;
     document.getElementById('composer-summary').textContent=selected.length?selected.map(asset=>`${layerName(asset.layer)}: ${asset.name} [${themeName(asset.theme)}]`).join(' · '):'No layers selected.';
   }
 
