@@ -156,20 +156,24 @@
     const stage=document.getElementById('composer-stage');
     const selected=[...composerSelects.entries()].map(([layer,select])=>registry.find(select.value)).filter(Boolean).sort((a,b)=>layerZ(a.layer)-layerZ(b.layer));
     const pieces=[];
+    let sign='',hud='';
     selected.forEach(asset=>{
       const z=layerZ(asset.layer);
       if(asset.kind==='image'&&asset.src){
-        const cls=['stage-layer',asset.layer==='cockpit'?'cockpit':'',asset.layer==='hero'?'hero':''].filter(Boolean).join(' ');
-        pieces.push(`<img class="${cls}" style="z-index:${z}" src="${esc(asset.src)}" alt="" aria-hidden="true">`);
+        const cls=['stage-layer',asset.layer].filter(Boolean).join(' ');
+        const image=`<img class="${cls}" src="${esc(asset.src)}" alt="" aria-hidden="true">`;
+        pieces.push(asset.layer==='hero'
+          ? `<div class="stage-hero-layer" style="z-index:${z}">${image}</div>`
+          : `<img class="${cls}" style="z-index:${z}" src="${esc(asset.src)}" alt="" aria-hidden="true">`);
       }else if(asset.composer?.type==='sky-day'){
         pieces.push(`<div class="stage-code-sky" style="z-index:${z}" aria-hidden="true"></div>`);
       }else if(asset.composer?.type==='milestone-sign'){
-        pieces.push(`<div class="stage-sign" style="z-index:${z}"><span>NEXT LICENSE MILESTONE</span><strong>12.5 HOURS TO GO</strong></div>`);
+        sign='<div class="stage-sign-strip"><div class="stage-sign"><span>NEXT LICENSE MILESTONE</span><strong>12.5 HOURS TO GO</strong></div></div>';
       }else if(asset.composer?.type==='hud'){
-        pieces.push(`<div class="stage-hud" style="z-index:${z}"><span>JOURNEY 75%</span><span>NIGHT 4.2 HRS</span></div>`);
+        hud='<div class="stage-hud"><span>JOURNEY 75%</span><span>NIGHT 4.2 HRS</span></div>';
       }
     });
-    stage.innerHTML=pieces.join('');
+    stage.innerHTML=`<div class="stage-windshield" aria-label="Windshield preview">${pieces.join('')}</div>${sign}${hud}`;
     document.getElementById('composer-summary').textContent=selected.length?selected.map(asset=>`${layerName(asset.layer)}: ${asset.name} [${themeName(asset.theme)}]`).join(' · '):'No layers selected.';
   }
 

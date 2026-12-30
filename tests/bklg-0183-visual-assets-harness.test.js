@@ -46,15 +46,21 @@ test('operator home exposes the durable visual asset tool',()=>{
   assert.match(html,/Visual Asset Gallery/);
 });
 
-test('BKLG-0183 composer renders Hero as an authored full-scene overlay',()=>{
+test('BKLG-0183 composer matches the Driver Console windshield and Hero geometry',()=>{
   const css=read('assets/css/operator-visual-assets.css');
-  assert.match(css,/\.stage-layer\.hero\{inset:0;width:100%;height:100%;object-fit:fill;object-position:center\}/);
+  assert.match(css,/\.stage-windshield\{[^}]*height:clamp\(220px,32vw,375px\)/);
+  assert.match(css,/\.stage-layer\.cockpit\{object-fit:cover;object-position:center\}/);
+  assert.match(css,/\.stage-layer\.hero\{[^}]*height:100%;width:100%;left:1.5%;bottom:-2%;object-fit:cover;object-position:left bottom/);
+  assert.match(css,/@media\(max-width:760px\)\{\.stage-windshield\{height:190px\}\.stage-layer\.hero\{height:180%;width:auto;max-width:none;left:0;bottom:-3%;object-fit:contain/);
+  assert.doesNotMatch(css,/\.stage\{[^}]*aspect-ratio/);
+  assert.doesNotMatch(css,/\.stage-sign\{[^}]*position:absolute/);
+  assert.match(read('assets/js/operator-visual-assets.js'),/stage-windshield[^\n]*\$\{pieces.join\(''\)\}[^\n]*<\/div>\$\{sign\}\$\{hud\}/);
 });
 
-test('BKLG-0183 harness uses cache-busted asset versions after Hero overlay repair',()=>{
+test('BKLG-0228/0232 composer repair cache-busts both CSS and JS',()=>{
   const html=read('operator/visual-assets/index.html');
-  assert.match(html,/operator-visual-assets\.css\?v=20260928-bklg0238/);
-  assert.match(html,/operator-visual-assets\.js\?v=20260928-bklg0238/);
+  assert.match(html,/operator-visual-assets\.css\?v=20261230-composer1/);
+  assert.match(html,/operator-visual-assets\.js\?v=20261230-composer1/);
 });
 
 test('BKLG-0183 registers Halloween Park canary without changing canonical Park or Hero',()=>{
