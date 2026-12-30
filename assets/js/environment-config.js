@@ -40,13 +40,6 @@
     script.async = true;
     document.head.appendChild(script);
   }
-  if (/^\/log(?:\/|$)/.test(window.location.pathname) && !document.querySelector('script[data-dv-location-shadow]')) {
-    const script = document.createElement('script');
-    script.src = '/assets/js/location-shadow.js?v=20260925-0224';
-    script.defer = true;
-    script.dataset.dvLocationShadow = 'true';
-    document.head.appendChild(script);
-  }
   if (/^\/log(?:\/|$)/.test(window.location.pathname) && !document.querySelector('script[data-dv-weather-context-shadow]')) {
     const script = document.createElement('script');
     script.src = '/assets/js/weather-context-shadow.js?v=20260926-0100-lateinit2';
