@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+const source=readFileSync(new URL('../operator/burndown.js',import.meta.url),'utf8');
+const html=readFileSync(new URL('../operator/index.html',import.meta.url),'utf8');
+const get=(start,end)=>source.slice(source.indexOf(start),source.indexOf(end));
+const clipped=vm.runInNewContext('('+get('function clipped','function chart').trim()+')');
+test('completion clips at first sustained zero of remaining requirement',()=>{const p=[{total:0},{total:50},{total:100},{total:120}];assert.equal(clipped(p,'total',100).length,3)});
+test('night completion is independent from total',()=>{const p=[{total:100,night:0},{total:110,night:5},{total:120,night:10},{total:130,night:11}];assert.equal(clipped(p,'total',100).length,1);assert.equal(clipped(p,'night',10).length,3)});
+test('reopened requirement preserves history',()=>{const p=[{total:100},{total:80},{total:100},{total:105}];assert.equal(clipped(p,'total',100).length,3);assert.equal(clipped(p.slice(0,2),'total',100).length,2)});
+test('zero requirement does not create a chart line',()=>assert.equal(clipped([{night:1}],'night',0).length,0));
+test('Operator Home controls and separate endpoint are wired',()=>{for(const id of ['bd-states','bd-drivers','bd-charts','bd-completed','bd-table','bd-status'])assert.ok(html.includes('id="'+id+'"'));assert.match(source,/operator-driver-burndown/);assert.match(source,/driver_classification:classification\(\)/);assert.match(source,/new MutationObserver/);assert.match(html,/burndown\.js\?v=/)});
