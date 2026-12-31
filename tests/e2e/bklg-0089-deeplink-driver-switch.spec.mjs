@@ -56,3 +56,66 @@ test('BKLG-0089 driver switching preserves an editDrive parameter until certific
 
   assertNoPageFailures();
 });
+
+async function assertQualifyingGauges(page,driverName,action){
+  await expect(page.locator('#app-main')).toBeVisible({timeout:20_000});
+  const driverId=await page.evaluate(name=>window.DV_LOG_APP.getModel().drivers.find(d=>d.display_name===name)?.id,driverName);
+  expect(driverId).toBeTruthy();
+  const responsePromise=page.waitForResponse(response=>{
+    if(!response.url().endsWith('/functions/v1/profile-api'))return false;
+    try{const request=response.request().postDataJSON();return request?.action===action&&request?.driver_id===driverId}catch{return false}
+  },{timeout:30_000});
+  await page.goto('/log/?driver='+encodeURIComponent(driverId));
+  const response=await responsePromise;
+  expect(response.ok()).toBe(true);
+  const payload=await response.json();
+  expect(payload.ok).toBe(true);
+  if(action==='license_inspect')expect(payload.license.inspection_only).toBe(true);
+  const requirements=payload.license.targets[0].requirements;
+  for(const [kind,kpi] of [['MinimumPracticeHours','#kpi-hours'],['MinimumNightHours','#kpi-night']]){
+    const actual=requirements.find(row=>row.requirement_type===kind)?.actual;
+    expect(actual).not.toBeNull();expect(actual).not.toBeUndefined();
+    const expected=(Math.round(Number(actual)*60)/60).toFixed(1)+' h';
+    await expect(page.locator(kpi)).toHaveText(expected,{timeout:20_000});
+  }
+  await expect(page.locator('#driver-heading')).toHaveText(driverName);
+  return driverId;
+}
+
+for(const [role,email,action] of [
+  ['Operator',personas.operator,'license_inspect'],
+  ['Driver',personas.driverOne,'license_overview'],
+  ['Grown-up',personas.guardianMulti,'license_overview']
+]){
+  test('BKLG-0295 '+role+' reads qualifying gauges via the authorized contract',async({page})=>{
+    await signIn(page,email);
+    await assertQualifyingGauges(page,'-MI Large History Test',action);
+    if(role==='Operator'){
+      await expect(page.locator('#driver-select option:checked')).toContainText('View only');
+      await assertQualifyingGauges(page,'-KS Single Drive Test',action);
+      await assertQualifyingGauges(page,'-MI Large History Test',action);
+    }
+  });
+}
+
+test('BKLG-0295 unrelated customer cannot inspect or overview a different family driver',async({page})=>{
+  await signIn(page,personas.operator);
+  await expect(page.locator('#app-main')).toBeVisible({timeout:20_000});
+  const id=await page.evaluate(()=>window.DV_LOG_APP.getModel().drivers.find(d=>d.display_name==='-MI Large History Test')?.id);
+  expect(id).toBeTruthy();
+  await signIn(page,personas.guardianSingle);
+  await expect(page.locator('#app-main')).toBeVisible({timeout:20_000});
+  const result=await page.evaluate(async driverId=>{
+    const app=window.DV_LOG_APP;
+    const {data:{session}}=await app.client.auth.getSession();
+    const cfg=window.DV_APP_CONFIG;
+    const responses=[];
+    for(const action of ['license_overview','license_inspect']){
+      const r=await fetch(cfg.supabaseUrl+'/functions/v1/profile-api',{method:'POST',headers:{'content-type':'application/json',apikey:cfg.publishableKey,authorization:'Bearer '+session.access_token},body:JSON.stringify({action,driver_id:driverId})});
+      const data=await r.json();responses.push({ok:r.ok,returnedLicense:!!data.license});
+    }
+    return {present:app.getModel().drivers.some(d=>d.id===driverId),responses};
+  },id);
+  expect(result.present).toBe(false);
+  expect(result.responses).toEqual([{ok:false,returnedLicense:false},{ok:false,returnedLicense:false}]);
+});
