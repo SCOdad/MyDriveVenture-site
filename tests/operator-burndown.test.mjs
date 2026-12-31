@@ -46,3 +46,19 @@ test('both empty charts still render matching SVG axes and distinct metric title
  const axis=p=>p.children.find(c=>c.tag==='svg').children.filter(c=>c.tag==='text').map(c=>c.textContent);
  assert.deepEqual(axis(total),axis(night));assert.ok(axis(total).includes('15'));assert.ok(axis(total).includes('0'));assert.ok(axis(total).includes('+6'));
 });
+
+test('both charts identify driver and benchmark lines on pointer hover and keyboard focus',()=>{
+ const node=tag=>({tag,children:[],attrs:{},style:{},events:{},hidden:false,clientWidth:900,clientHeight:500,offsetWidth:220,offsetHeight:30,setAttribute(k,v){this.attrs[k]=v},append(...children){this.children.push(...children)},addEventListener(k,f){this.events[k]=f},getBoundingClientRect(){return {left:10,top:20}}});
+ const document={createElement:node,createElementNS:(_,tag)=>node(tag),createTextNode:value=>({textContent:value})};
+ const chart=vm.runInNewContext('('+get('function chart','function render').trim()+')',{document,$:()=>({checked:true}),loading:false,months,clipped,color:()=>'#567',fmt:m=>m+' min'});
+ const s={available:true,benchmark_months:15,target_stage:'LEVEL_2',target_label:'Level 2',milestone_date:'2026-12-31',total_required:100,night_required:10,points:[{date:'2026-06-01',total:0,night:0},{date:'2026-12-01',total:50,night:5}]};
+ for(const [key,label] of [['total','Total practice'],['night','Night practice']]){
+  const panel=chart(key,[{d:{id:'synthetic',name:'Synthetic Driver',state:'MI'},s}],{hi:15,lo:0,step:1});
+  const svg=panel.children.find(c=>c.tag==='svg'),bubble=panel.children.find(c=>c.className==='bd-hover-tooltip'),readout=panel.children.find(c=>c.className==='bd-tooltip');
+  const hits=svg.children.filter(c=>c.attrs.class==='bd-line-hit');assert.equal(hits.length,2);
+  assert.equal(hits[0].tag,'line');assert.match(hits[0].attrs['aria-label'],/MI Level 2 benchmark/);
+  assert.equal(hits[1].tag,'path');assert.match(hits[1].attrs['aria-label'],/Synthetic Driver/);
+  for(const hit of hits){assert.equal(hit.attrs.tabindex,'0');assert.ok(hit.attrs['aria-label'].includes(label));hit.events.pointerenter({clientX:200,clientY:100});assert.equal(bubble.hidden,false);assert.equal(bubble.textContent,hit.attrs['aria-label']);assert.equal(readout.textContent,hit.attrs['aria-label']);hit.events.pointerleave();assert.equal(bubble.hidden,true);hit.events.focus();assert.equal(readout.textContent,hit.attrs['aria-label'])}
+  const dot=svg.children.find(c=>c.tag==='circle');dot.events.mouseenter();assert.match(readout.textContent,/credited/);assert.equal(bubble.hidden,true);
+ }
+});
