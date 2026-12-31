@@ -62,3 +62,22 @@ test('both charts identify driver and benchmark lines on pointer hover and keybo
   const dot=svg.children.find(c=>c.tag==='circle');dot.events.mouseenter();assert.match(readout.textContent,/credited/);assert.equal(bubble.hidden,true);
  }
 });
+
+const metricRows=vm.runInNewContext('('+get('function metricRows','function sortMetrics').trim()+')',{fmt:v=>String(v)});
+const sortMetrics=vm.runInNewContext('('+get('function sortMetrics','function renderMetrics').trim()+')');
+test('summary respects independent completion and keeps unavailable drivers visible',()=>{
+ const rows=[{d:{name:'Example',state:'MI',stage:'LEVEL_1'},s:{available:true,total_required:100,night_required:20,metrics:{total:{remaining_minutes:0,status:'COMPLETE'},night:{remaining_minutes:10,status:'NO_RECENT_ACTIVITY'}}}},{d:{name:'Unavailable',state:'OH',stage:'STATE_NEUTRAL'},s:{available:false,reason:'Licensing stage not configured'}}];
+ const current=metricRows(rows,false);
+ assert.equal(current.length,2);assert.equal(current[0].kind,'Night');assert.match(current[1].status,/not configured/);
+ assert.equal(metricRows(rows,true).length,3);
+});
+test('numeric sorting keeps unavailable values last in both directions',()=>{
+ const rows=[{driver:'A',remaining_minutes:10},{driver:'B',remaining_minutes:2},{driver:'C',remaining_minutes:null}];
+ assert.deepEqual(shape(sortMetrics(rows,'remaining_minutes',1).map(x=>x.driver)),['B','A','C']);
+ assert.deepEqual(shape(sortMetrics(rows,'remaining_minutes',-1).map(x=>x.driver)),['A','B','C']);
+});
+test('summary exposes the approved pace and date fields only in Operator Home',()=>{
+ for(const key of ['baseline_minutes_per_week','catchup_minutes_per_week','encouragement_ceiling_minutes_per_week','recent_minutes_per_week','historical_minutes_per_week','forecast_minutes_per_week','attainment_date','attainment_variance_days','combined'])assert.match(source,new RegExp(key));
+ assert.match(html,/Driver progress summary/);assert.match(html,/preceding 56 days/);
+ assert.match(source,/aria-sort/);
+});
