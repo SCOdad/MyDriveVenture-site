@@ -26,7 +26,8 @@ test('dashboard script parses and never substitutes recorded practice for qualif
 });
 
 test('all licensing gauges use authenticated profile licensing requirements',()=>{
-  assert.match(dashboard,/action:'license_overview',driver_id:driverId/);
+  assert.match(dashboard,/model\.is_operator===true&&getAccessMode\(driverId\)==='VIEW'\?'license_inspect':'license_overview'/);
+  assert.match(dashboard,/body:JSON\.stringify\(\{action,driver_id:driverId\}\)/);
   assert.match(dashboard,/qualifyingProgressCache\.set\(driverId,result\)/);
   assert.match(dashboard,/const progress=currentDisplayProgress\(driver\)/);
   assert.match(dashboard,/return \{\.\.\.raw,total_minutes:qualified\?\.total_minutes\?\?null,night_minutes:qualified\?\.night_minutes\?\?null\}/);
