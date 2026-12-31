@@ -267,10 +267,13 @@
     const request=(async()=>{
       const {data:{session}={}}=await client.auth.getSession();
       if(!session?.access_token)throw new Error('A valid session is required');
+      // Operators inspecting a VIEW-only driver use the existing bounded read contract.
+      // A household MANAGE view keeps the normal driver/guardian authorization path.
+      const action=model.is_operator===true&&getAccessMode(driverId)==='VIEW'?'license_inspect':'license_overview';
       const response=await fetch(`${cfg.supabaseUrl}/functions/v1/profile-api`,{
         method:'POST',
         headers:{'content-type':'application/json',authorization:`Bearer ${session.access_token}`,apikey:cfg.publishableKey},
-        body:JSON.stringify({action:'license_overview',driver_id:driverId})
+        body:JSON.stringify({action,driver_id:driverId})
       });
       const body=await response.json();
       if(!response.ok||body?.ok!==true)throw new Error(body?.error||'Qualifying credit unavailable');
