@@ -4,11 +4,11 @@
     {id:'halloween',label:'Halloween',level:'holiday'},
     {id:'autumn',label:'Autumn',level:'season'},
     {id:'thanksgiving',label:'Thanksgiving',level:'holiday',future:true},
-    {id:'winter',label:'Winter',level:'season',future:true},
+    {id:'winter',label:'Winter',level:'season'},
     {id:'christmas',label:'Christmas',level:'holiday',future:true},
     {id:'valentines',label:"Valentine's Day",level:'holiday',future:true},
     {id:'st-patricks',label:"St. Patrick's Day",level:'holiday',future:true},
-    {id:'spring',label:'Spring',level:'season',future:true},
+    {id:'spring',label:'Spring',level:'season'},
     {id:'patriotic',label:'Patriotic',level:'season',future:true}
   ]);
 
@@ -43,24 +43,43 @@
     {slot:'L17',slug:'sushi-restaurant',name:'Sushi Restaurant',questKeys:['Q000094']},
     {slot:'L18',slug:'ice-cream-shop',name:'Ice Cream Shop',questKeys:['Q000095']},
     {slot:'L19',slug:'taco-shop',name:'Taco Shop',questKeys:['Q000096']},
-    {slot:'L20',slug:'airport',name:'Airport',questKeys:['Q000097']}
+    {slot:'L20',slug:'airport',name:'Airport',questKeys:['Q000097']},
+    {slot:'L21',slug:'gym',name:'Gym',questKeys:['Q000109']},
+    {slot:'L22',slug:'church',name:'Church',questKeys:[]},
+    {slot:'L23',slug:'synagogue',name:'Synagogue',questKeys:[]},
+    {slot:'L24',slug:'mosque',name:'Mosque',questKeys:[]},
+    {slot:'L25',slug:'farm',name:'Farm',questKeys:['Q000110']},
+    {slot:'L26',slug:'deli',name:'Deli',questKeys:['Q000111']},
+    {slot:'L27',slug:'restaurant',name:'Restaurant',questKeys:['Q000117']}
   ]);
 
   const BACKGROUND_THEMES = Object.freeze([
     {id:'normal',fileTheme:'BASE',status:'Approved / Locked'},
     {id:'autumn',fileTheme:'AUTUMN',status:'Approved / Locked'},
-    {id:'halloween',fileTheme:'HALLOWEEN',status:'UAT Canary'}
+    {id:'halloween',fileTheme:'HALLOWEEN',status:'UAT Canary'},
+    {id:'winter',fileTheme:'WINTER',status:'UAT Canary'},
+    {id:'spring',fileTheme:'SPRING',status:'UAT Canary'}
   ]);
 
+  // Actual PNG dimensions; the most common size is the default.
+  const BACKGROUND_DIMENSIONS = Object.freeze({
+    AUTUMN:Object.freeze({L01:'1669x942', L03:'1669x942', L06:'1670x941', L07:'1671x941', L08:'1670x941', L09:'1670x942', L10:'1669x942', L11:'1669x942', L12:'1670x942', L13:'1669x942', L15:'1670x942', L16:'1670x942', L17:'1670x942', L18:'1670x942', L19:'1669x942', L20:'1669x942'}),
+    BASE:Object.freeze({L03:'1669x942', L06:'1670x942', L10:'1670x942', L11:'1669x942', L12:'1670x942', L13:'1670x942', L15:'1670x941', L17:'1670x942', L18:'1669x942', L19:'1670x942', L20:'1670x942'}),
+    HALLOWEEN:Object.freeze({L01:'1669x942', L03:'1669x942', L04:'1670x942', L06:'1670x942', L07:'1670x942', L08:'1671x941', L09:'1670x942', L10:'1669x942', L11:'1670x942', L12:'1669x942', L13:'1669x942', L14:'1670x941', L15:'1669x942', L16:'1670x942', L17:'1670x942', L18:'1669x942', L19:'1670x942', L20:'1669x942'}),
+    SPRING:Object.freeze({L03:'1669x942', L06:'1670x942', L10:'1670x942', L11:'1669x942', L12:'1670x942', L13:'1670x942', L15:'1670x942', L17:'1670x942', L18:'1669x942', L19:'1670x942', L20:'1670x942'}),
+    WINTER:Object.freeze({L03:'1669x942', L06:'1670x942', L10:'1670x942', L11:'1669x942', L12:'1670x942', L13:'1670x942', L15:'1670x942', L17:'1670x942', L18:'1669x942', L19:'1670x942', L20:'1670x942'})
+  });
   const upperSlug = slug => slug.toUpperCase();
   const idSlug = slug => slug.toUpperCase().replace(/[^A-Z0-9]+/g,'-');
-  const statusFor = (theme, destination) => destination.questKeys.length ? theme.status : 'Deployed / Not connected';
+  const established = (theme, destination) => Number(destination.slot.slice(1)) <= 20 && ['normal','autumn','halloween'].includes(theme.id);
+  const statusFor = (theme, destination) => !destination.questKeys.length ? 'UAT Canary / Not connected' : established(theme,destination) ? theme.status : 'UAT Canary';
   const fileFor = (theme, destination) => `DV03-BACKGROUND-${theme.fileTheme}-${destination.slot}-${upperSlug(destination.slug)}.png`;
   const srcFor = file => `/assets/images/dv03/layers/${file}`;
   const backgroundAsset = (theme, destination) => {
     const baseId = `DV-UX-DV03-BACKGROUND-${idSlug(destination.slug)}`;
     const assetId = theme.id === 'normal' ? baseId : `${baseId}-${theme.id.toUpperCase()}`;
     const file = fileFor(theme, destination);
+    const dimensions = BACKGROUND_DIMENSIONS[theme.fileTheme]?.[destination.slot] || '1672x941';
     return {
       assetId,
       name:destination.name,
@@ -70,15 +89,15 @@
       kind:'image',
       src:srcFor(file),
       file,
-      dimensions:'1672x941',
-      aspect:'1672:941 (~16:9)',
+      dimensions,
+      aspect:dimensions.replace('x',':')+' (~16:9)',
       background:'Transparent sky / opaque environment',
-      locked:true,
+      locked:established(theme,destination),
       slot:destination.slot,
       destinationKey:destination.slug,
       questKeys:Object.freeze([...destination.questKeys]),
       ...(theme.id === 'normal' ? {} : {parentAssetId:baseId, baseAssetId:baseId}),
-      notes:destination.questKeys.length ? 'Quest mapping stores keys only; current names resolve from live quest_definitions.' : 'Deployed background has no registered live quest mapping yet.',
+      notes:destination.questKeys.length ? 'Quest mapping stores keys only; current names resolve from live quest_definitions.' : 'Background has no registered live quest mapping yet.',
       composer:{fit:'cover'}
     };
   };

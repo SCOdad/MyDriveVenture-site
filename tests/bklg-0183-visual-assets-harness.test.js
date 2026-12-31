@@ -46,15 +46,54 @@ test('operator home exposes the durable visual asset tool',()=>{
   assert.match(html,/Visual Asset Gallery/);
 });
 
-test('BKLG-0183 composer renders Hero as an authored full-scene overlay',()=>{
+test('BKLG-0183 composer matches the Driver Console windshield and Hero geometry',()=>{
   const css=read('assets/css/operator-visual-assets.css');
-  assert.match(css,/\.stage-layer\.hero\{inset:0;width:100%;height:100%;object-fit:fill;object-position:center\}/);
+  assert.match(css,/\.stage-windshield\{[^}]*height:clamp\(220px,32vw,375px\)/);
+  assert.match(css,/\.stage-layer\.cockpit\{object-fit:cover;object-position:center\}/);
+  assert.match(css,/\.stage-layer\.hero\{[^}]*height:100%;width:100%;left:1.5%;bottom:-2%;object-fit:cover;object-position:left bottom/);
+  assert.match(css,/@media\(max-width:760px\)\{\.stage-windshield\{height:190px\}\.stage-layer\.hero\{height:180%;width:auto;max-width:none;left:0;bottom:-3%;object-fit:contain/);
+  assert.doesNotMatch(css,/\.stage\{[^}]*aspect-ratio/);
+  assert.doesNotMatch(css,/\.stage-sign\{[^}]*position:absolute/);
+  assert.match(read('assets/js/operator-visual-assets.js'),/stage-windshield[^\n]*\$\{pieces.join\(''\)\}[^\n]*<\/div>\$\{sign\}\$\{hud\}/);
 });
 
-test('BKLG-0183 harness uses cache-busted asset versions after Hero overlay repair',()=>{
+test('Composer uses existing cockpit selection for uncropped 16:9 artwork and keeps the HUD independent',()=>{
+  const css=read('assets/css/operator-visual-assets.css');
+  assert.match(css,/\.stage-windshield\.stage-artwork\{height:auto;aspect-ratio:16\/9;border:0\}/);
+  assert.match(css,/\.stage-windshield\.stage-artwork:after\{display:none\}/);
+  assert.match(css,/\.stage-artwork \.stage-layer\.background\{object-fit:contain\}/);
+  assert.match(css,/\.stage-artwork \.stage-layer\.hero\{inset:0;width:100%;height:100%;max-width:none;object-fit:contain/);
+  const context={window:{}};
+  vm.runInNewContext(read('assets/js/dv03-visual-asset-registry.js'),context);
+  const registry=context.window.DV03_VISUAL_ASSET_REGISTRY;
+  const stage={innerHTML:''},summary={textContent:''};
+  const composerSelects=new Map([
+    ['background',{value:'DV-UX-DV03-BACKGROUND-DELI'}],
+    ['cockpit',{value:'DV-UX-DV03-COCKPIT-FRAME'}],
+    ['hud',{value:'DV-UX-DV03-HUD'}],
+    ['sign',{value:'DV-UX-DV03-MILESTONE-SIGN'}],
+    ['hero',{value:'DV-CHAR-PARKER-DV03-HERO'}]
+  ]);
+  const js=read('assets/js/operator-visual-assets.js');
+  const render=js.slice(js.indexOf('  function layerZ('),js.indexOf('  const CAL_KEY='));
+  const env={registry,composerSelects,document:{getElementById:id=>id==='composer-stage'?stage:summary},esc:String,themeName:String,layerName:String};
+  for(const cockpitOn of [true,false])for(const hudOn of [true,false]){
+    composerSelects.get('cockpit').value=cockpitOn?'DV-UX-DV03-COCKPIT-FRAME':'';
+    composerSelects.get('hud').value=hudOn?'DV-UX-DV03-HUD':'';
+    vm.runInNewContext(render+'\nrenderComposer();',env);
+    assert.equal(stage.innerHTML.includes('stage-windshield stage-artwork'),!cockpitOn);
+    assert.equal(stage.innerHTML.includes('class="stage-layer cockpit"'),cockpitOn);
+    assert.equal(stage.innerHTML.includes('class="stage-hud"'),hudOn);
+    assert.ok(stage.innerHTML.includes('class="stage-sign"'));
+    assert.ok(stage.innerHTML.includes('class="stage-layer hero"'));
+    assert.ok(stage.innerHTML.includes('DV03-BACKGROUND-BASE-L26-DELI.png'));
+  }
+});
+
+test('BKLG-0228/0232 composer repair cache-busts both CSS and JS',()=>{
   const html=read('operator/visual-assets/index.html');
-  assert.match(html,/operator-visual-assets\.css\?v=20260928-bklg0238/);
-  assert.match(html,/operator-visual-assets\.js\?v=20260928-bklg0238/);
+  assert.match(html,/operator-visual-assets\.css\?v=20261230-composer2/);
+  assert.match(html,/operator-visual-assets\.js\?v=20261230-composer2/);
 });
 
 test('BKLG-0183 registers Halloween Park canary without changing canonical Park or Hero',()=>{
@@ -80,8 +119,8 @@ test('DV03 registry covers deployed BASE Autumn Halloween backgrounds including 
   vm.runInNewContext(source,context);
   const registry=context.window.DV03_VISUAL_ASSET_REGISTRY;
   const backgrounds=registry.assets.filter(x=>x.layer==='background');
-  const themes=['normal','autumn','halloween'];
-  const expectedSlots=['L01','L02','L03','L04','L05','L06','L07','L08','L09','L10','L11','L12','L13','L14','L15','L16','L17','L18','L19','L20'];
+  const themes=['normal','autumn','halloween','winter','spring'];
+  const expectedSlots=Array.from({length:27},(_,i)=>'L'+String(i+1).padStart(2,'0'));
   for(const theme of themes)for(const slot of expectedSlots){
     assert.ok(backgrounds.some(x=>x.theme===theme&&x.slot===slot),`${theme} ${slot} should be registered`);
   }
@@ -115,8 +154,9 @@ test('DV03 registry maps all deployed background destinations including Q000091 
   vm.runInNewContext(source,context);
   const registry=context.window.DV03_VISUAL_ASSET_REGISTRY;
   const unconnected=registry.assets.filter(x=>x.layer==='background'&&x.questKeys.length===0);
-  assert.equal(unconnected.length,0);
-  assert.deepEqual(Array.from(registry.destinations.slice(13).map(x=>x.questKeys[0])),['Q000091','Q000092','Q000093','Q000094','Q000095','Q000096','Q000097']);
+  assert.equal(unconnected.length,15);
+  assert.deepEqual([...new Set(Array.from(unconnected,x=>x.slot))].sort(),['L22','L23','L24']);
+  assert.deepEqual(Array.from(registry.destinations.slice(13,20).map(x=>x.questKeys[0])),['Q000091','Q000092','Q000093','Q000094','Q000095','Q000096','Q000097']);
   assert.ok(registry.assets.filter(x=>x.layer==='background'&&x.questKeys.length>0).every(x=>!x.status.includes('Not connected')));
 });
 
@@ -125,9 +165,11 @@ test('theme inventory distinguishes deployed background counts from total assets
   const context={window:{}};vm.runInNewContext(source,context);
   const registry=context.window.DV03_VISUAL_ASSET_REGISTRY;
   const count=theme=>({backgrounds:registry.assets.filter(x=>x.theme===theme&&x.layer==='background').length,total:registry.assets.filter(x=>x.theme===theme).length});
-  assert.deepEqual(count('normal'),{backgrounds:20,total:29});
-  assert.deepEqual(count('autumn'),{backgrounds:20,total:20});
-  assert.deepEqual(count('halloween'),{backgrounds:20,total:21});
+  assert.deepEqual(count('normal'),{backgrounds:27,total:36});
+  assert.deepEqual(count('autumn'),{backgrounds:27,total:27});
+  assert.deepEqual(count('halloween'),{backgrounds:27,total:28});
+  assert.deepEqual(count('winter'),{backgrounds:27,total:27});
+  assert.deepEqual(count('spring'),{backgrounds:27,total:27});
   assert.match(read('assets/js/operator-visual-assets.js'),/backgrounds\.length} backgrounds · \$\{themed\.length} total assets/);
 });
 
@@ -169,7 +211,7 @@ test('visual assets reuses Dictionary-style live quest search as a non-persisten
 
 test('BKLG-0183 harness cache-busts the Halloween registry update',()=>{
   const html=read('operator/visual-assets/index.html');
-  assert.match(html,/dv03-visual-asset-registry\.js\?v=20261003-destinations2/);
+  assert.match(html,/dv03-visual-asset-registry\.js\?v=20261230-seasonal1/);
 });
 
 test('theme calendar partitions BASE around a fixed annual theme',()=>{

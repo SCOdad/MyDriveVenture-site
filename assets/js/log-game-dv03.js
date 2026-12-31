@@ -25,11 +25,11 @@
     });
   }
   function ensureRules(){
-    return loadScript('/assets/js/dv03-presentation-rules.js?v=20261003-bklg0234','DV03_PRESENTATION_RULES','dv03PresentationRules')
+    return loadScript('/assets/js/dv03-presentation-rules.js?v=20261230-seasonal1','DV03_PRESENTATION_RULES','dv03PresentationRules')
       .then(rules=>Promise.all([
         loadScript('/assets/js/dv03-theme-calendar.js?v=20260928-bklg0238','DV_THEME_CALENDAR','dv03ThemeCalendar'),
         loadScript('/assets/js/dv03-lunar-phase.js?v=20261003-bklg0234','DV03_LUNAR_PHASE','dv03LunarPhase'),
-        loadScript('/assets/js/dv03-visual-asset-registry.js?v=20261003-destinations2','DV03_VISUAL_ASSET_REGISTRY','dv03VisualAssetRegistry')
+        loadScript('/assets/js/dv03-visual-asset-registry.js?v=20261230-seasonal1','DV03_VISUAL_ASSET_REGISTRY','dv03VisualAssetRegistry')
       ]).then(()=>rules));
   }
 
