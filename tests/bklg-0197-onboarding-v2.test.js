@@ -79,7 +79,8 @@ test('canonical signup success clearly confirms grown-up registration and next s
   assert.match(html,/You do not need to fill out this form again/);
   assert.match(html,/id="acquisition-v2-name"/);
   assert.match(html,/id="acquisition-v2-email"/);
-  assert.match(js,/nameTarget\.textContent=name/);
+  assert.match(js,/nameTarget\.textContent='Welcome'/)
+  assert.doesNotMatch(js,/nameTarget\.textContent\s*=\s*name\b/);
   assert.match(js,/emailTarget\.textContent=email/);
 });
 
