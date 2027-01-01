@@ -21,8 +21,11 @@
  };
 
   const recovery=document.createElement('div');
+  recovery.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:1rem;margin-block:.75rem 1.25rem';
+  recovery.hidden=true;
   message.after(recovery);
   const recover=code=>{
+    recovery.hidden=false;
     const login=document.createElement('a');
     login.href=cfg.name==='prod'?'https://log.mydriveventure.com/':'/log/';
     login.textContent='Request a sign-in link';
@@ -30,12 +33,13 @@
     if(code!=='FLOW_CONFLICT')return;
     const restart=document.createElement('button');
     restart.type='button';
+    restart.className='button';
     restart.textContent='Start a separate registration';
     restart.onclick=()=>{
       if(!window.confirm('Start a separate registration? This will not change the existing registration. To correct a saved email, contact support.'))return;
       flowId=crypto.randomUUID();
       try{sessionStorage.setItem(storageKey,flowId)}catch(_){}
-      recovery.replaceChildren();
+      recovery.replaceChildren();recovery.hidden=true;
       form.reset();
       message.classList.remove('error');
       message.textContent='New registration started. Enter the details and submit to continue.';
@@ -47,7 +51,7 @@
   form.addEventListener('submit',async e=>{
     e.preventDefault();
     if(button.disabled)return;
-    recovery.replaceChildren();
+    recovery.replaceChildren();recovery.hidden=true;
     message.textContent='';message.classList.remove('error');
     if(!form.reportValidity())return;
     const fd=new FormData(form),name=String(fd.get('name')||'').trim(),email=String(fd.get('email')||'').trim(),website=String(fd.get('website')||'').trim();
@@ -56,7 +60,7 @@
       await request({action:'submit',flow_id:flowId,source,...attribution,name,email,website});
       trackMetaCompleteRegistration();
       const nameTarget=document.getElementById('acquisition-v2-name'),emailTarget=document.getElementById('acquisition-v2-email');
-      if(nameTarget)nameTarget.textContent=name;
+      if(nameTarget)nameTarget.textContent='Welcome';
       if(emailTarget)emailTarget.textContent=email;
       document.querySelectorAll('[data-acquisition-pre-success]').forEach(el=>{el.hidden=true;});
       success.hidden=false;success.focus();
