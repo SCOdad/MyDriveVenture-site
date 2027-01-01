@@ -23,3 +23,9 @@
 .success-step-number{background:#57c879;color:#0d1812}
 
 .success-card .registration-email{border-color:rgba(87,200,121,.72)}
+
+.signup-recovery:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:1rem;margin:1rem 0 1.5rem}
+.signup-recovery .button{font:inherit;font-weight:700;line-height:1.4;padding:.8rem 1rem;text-align:center;white-space:normal;cursor:pointer}
+.signup-recovery .button.secondary{background:transparent;color:inherit;border:1px solid currentColor;box-shadow:none}
+.signup-recovery[hidden],#acquisition-v2-submit[hidden]{display:none!important}
+@media(max-width:640px){.signup-recovery .button{width:100%;box-sizing:border-box}}
