@@ -21,7 +21,7 @@
  };
 
   const recovery=document.createElement('div');
-  recovery.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:1rem;margin-block:.75rem 1.25rem';
+  recovery.className='signup-recovery';
   recovery.hidden=true;
   message.after(recovery);
   const recover=code=>{
@@ -29,17 +29,20 @@
     const login=document.createElement('a');
     login.href=cfg.name==='prod'?'https://log.mydriveventure.com/':'/log/';
     login.textContent='Request a sign-in link';
+    login.className='button primary';
     recovery.append(login);
     if(code!=='FLOW_CONFLICT')return;
+    button.hidden=true;
     const restart=document.createElement('button');
     restart.type='button';
-    restart.className='button';
+    restart.className='button secondary';
     restart.textContent='Start a separate registration';
     restart.onclick=()=>{
       if(!window.confirm('Start a separate registration? This will not change the existing registration. To correct a saved email, contact support.'))return;
       flowId=crypto.randomUUID();
       try{sessionStorage.setItem(storageKey,flowId)}catch(_){}
       recovery.replaceChildren();recovery.hidden=true;
+      button.hidden=false;
       form.reset();
       message.classList.remove('error');
       message.textContent='New registration started. Enter the details and submit to continue.';
@@ -48,6 +51,9 @@
     };
     recovery.append(' ',restart);
   };
+  form.addEventListener('input',()=>{
+    if(button.hidden){button.hidden=false;recovery.replaceChildren();recovery.hidden=true;message.textContent='';message.classList.remove('error')}
+  });
   form.addEventListener('submit',async e=>{
     e.preventDefault();
     if(button.disabled)return;
