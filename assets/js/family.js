@@ -80,7 +80,24 @@
    grownHost.innerHTML=ownedGrownups.length?ownedGrownups.map(g=>grownupCard(g,byId,owned.length===1?owned[0].family_id:'')).join(''):'<p class="family-empty">No grown-ups have been added yet.</p>';
    if(ownedDrivers.length){driverHost.innerHTML=ownedDrivers.map(driverCard).join('')}else{driverHost.innerHTML='<section class="family-first-driver"><div class="family-first-driver-icon" aria-hidden="true">+</div><div><p class="step-label">First driver</p><h3>Add your driver</h3><p>You can add grown-ups before or after the driver. Access is assigned explicitly when either person is added.</p><p class="field-help">Use the Add driver button above to create your first driver.</p></div></section>'}
    if(seeAll){const hideSeeAll=ownedDrivers.length<=3;seeAll.hidden=hideSeeAll;seeAll.style.display=hideSeeAll?'none':'';seeAll.textContent=showAllDrivers?'Show less':`See all ${ownedDrivers.length} drivers`;seeAll.setAttribute('aria-expanded',String(showAllDrivers))}
-   document.getElementById('family-pending-invites').innerHTML=ownedPending.length?`<hr class="family-rule"><p class="step-label">Pending invitations</p>${ownedPending.map(x=>`<article class="family-person family-grownup-card pending"><div><h3>${esc(x.invited_email)}</h3><div class="meta">Pending · ${esc(prettyRel(x.relationship))}</div><div class="family-chip-row">${(x.driver_ids||[]).length?(x.driver_ids||[]).map(id=>`<span class="family-chip">${esc(byId.get(String(id))||'Driver')}</span>`).join(''):'<span class="meta">No driver assigned yet</span>'}</div></div></article>`).join('')}`:'';
+   document.getElementById('family-pending-invites').innerHTML=ownedPending.length?`<hr class="family-rule"><p class="step-label">Pending invitations</p>${ownedPending.map(x=>`<article class="family-person family-grownup-card pending"><div><h3>${esc(x.invited_email)}</h3><div class="meta">Pending · ${esc(prettyRel(x.relationship))}</div><div class="family-chip-row">${(x.driver_ids||[]).length?(x.driver_ids||[]).map(id=>`<span class="family-chip">${esc(byId.get(String(id))||'Driver')}</span>`).join(''):'<span class="meta">No driver assigned yet</span>'}</div><button type="button" class="button secondary" data-resend-invite="${esc(x.id)}">Resend invitation</button><p class="form-message" role="status" aria-live="polite"></p></div></article>`).join('')}`:'';
+   document.querySelectorAll('[data-resend-invite]').forEach(btn=>{
+     btn.onclick=async()=>{
+       if(btn.disabled)return;
+       const notice=btn.nextElementSibling;
+       btn.disabled=true;
+       notice.textContent='Sending invitation…';
+       try{
+         const result=await inviteCall('resend',{invitation_id:btn.dataset.resendInvite});
+         const sent=result.invitation?.status==='SENT';
+         notice.textContent=sent?'Invitation sent. Use the newest email. The original expiration still applies.':'Delivery could not be confirmed. Access is still pending. Retry in one minute.';
+         notice.className='form-message '+(sent?'success':'error');
+       }catch(error){
+         notice.className='form-message error';
+         notice.textContent=error.message||'Resend failed. Refresh Family Hub.';
+       }finally{btn.disabled=false}
+     };
+   });
    const inviteDrivers=ownedDrivers;document.getElementById('grownup-driver-scope').innerHTML=inviteDrivers.length?inviteDrivers.map(d=>`<label class="scope-option"><input type="checkbox" name="driver_id" value="${esc(d.id)}"><span><strong>${esc(d.display_name||'Driver')}</strong><br><span class="meta">Invite access to this driver</span></span></label>`).join(''):'<p class="meta">No drivers yet. You can invite this grown-up now and assign driver access later.</p>';
    const otherContexts=familyContexts().filter(x=>!ownedIds.has(String(x.family_id))&&drivers.some(d=>String(d.family_id)===String(x.family_id)));otherSection.hidden=!otherContexts.length;otherHost.innerHTML=otherContexts.map(ctx=>{const familyId=String(ctx.family_id),visibleDrivers=drivers.filter(d=>String(d.family_id)===familyId),visibleDriverIds=new Set(visibleDrivers.map(d=>String(d.id))),sharedPeople=grownups.filter(g=>String(g.person_id)!==String(overview.current_person_id)&&(g.driver_ids||[]).some(id=>visibleDriverIds.has(String(id))));return`<section class="family-other-account-group" data-other-family="${esc(familyId)}"><div class="family-other-people"><h5>People sharing your driver access</h5><div class="family-grownup-grid">${sharedPeople.map(g=>grownupCard(g,byId,familyId)).join('')}</div></div><div class="family-other-drivers"><h5>Drivers you can access</h5><div class="family-driver-grid">${visibleDrivers.map(driverCard).join('')}</div></div></section>`}).join('');
    document.querySelectorAll('.manage-access').forEach(b=>b.addEventListener('click',()=>manageAccess(b.dataset.person)));document.querySelectorAll('.remove-grownup').forEach(b=>b.addEventListener('click',()=>removeGrownup(b.dataset.person)));bindPanelOpeners(document);bindDriverCards();bindGrownupProfileCards();loadVisibleAvatars()
