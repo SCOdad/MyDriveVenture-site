@@ -7,7 +7,7 @@
   let flowId='';
   try{flowId=sessionStorage.getItem(storageKey)||''}catch(_){}
   if(!/^[0-9a-f-]{36}$/i.test(flowId)){flowId=crypto.randomUUID();try{sessionStorage.setItem(storageKey,flowId)}catch(_){}}
-  const request=(body,token='')=>fetch(endpoint,{method:'POST',headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},body:JSON.stringify(body)}).then(async r=>{const b=await r.json().catch(()=>({}));if(!r.ok||b.ok!==true)throw new Error(typeof b.error==='string'?b.error:'Drive Venture could not complete this step.');return b});
+  const request=(body,token='')=>fetch(endpoint,{method:'POST',headers:{'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},body:JSON.stringify(body)}).then(async r=>{const b=await r.json().catch(()=>({}));if(!r.ok||b.ok!==true)throw Object.assign(new Error(typeof b.error==='string'?b.error:'Drive Venture could not complete this step.'),{code:b.code});return b});
   const attribution=referrer?{referrer}:{};
   request({action:'view',flow_id:flowId,source,...attribution}).catch(()=>{});
   const trackMetaCompleteRegistration=()=>{
@@ -20,8 +20,44 @@
    try{sessionStorage.setItem(key,'1')}catch(_){}
  };
 
+  const recovery=document.createElement('div');
+  recovery.className='signup-recovery';
+  recovery.hidden=true;
+  message.after(recovery);
+  const recover=code=>{
+    recovery.hidden=false;
+    const login=document.createElement('a');
+    login.href=cfg.name==='prod'?'https://log.mydriveventure.com/':'/log/';
+    login.textContent='Request a sign-in link';
+    login.className='button primary';
+    recovery.append(login);
+    if(code!=='FLOW_CONFLICT')return;
+    button.hidden=true;
+    const restart=document.createElement('button');
+    restart.type='button';
+    restart.className='button secondary';
+    restart.textContent='Start a separate registration';
+    restart.onclick=()=>{
+      if(!window.confirm('Start a separate registration? This will not change the existing registration. To correct a saved email, contact support.'))return;
+      flowId=crypto.randomUUID();
+      try{sessionStorage.setItem(storageKey,flowId)}catch(_){}
+      recovery.replaceChildren();recovery.hidden=true;
+      button.hidden=false;
+      form.reset();
+      message.classList.remove('error');
+      message.textContent='New registration started. Enter the details and submit to continue.';
+      request({action:'view',flow_id:flowId,source,...attribution}).catch(()=>{});
+      form.querySelector('[name="name"]')?.focus();
+    };
+    recovery.append(' ',restart);
+  };
+  form.addEventListener('input',()=>{
+    if(button.hidden){button.hidden=false;recovery.replaceChildren();recovery.hidden=true;message.textContent='';message.classList.remove('error')}
+  });
   form.addEventListener('submit',async e=>{
     e.preventDefault();
+    if(button.disabled)return;
+    recovery.replaceChildren();recovery.hidden=true;
     message.textContent='';message.classList.remove('error');
     if(!form.reportValidity())return;
     const fd=new FormData(form),name=String(fd.get('name')||'').trim(),email=String(fd.get('email')||'').trim(),website=String(fd.get('website')||'').trim();
@@ -30,11 +66,12 @@
       await request({action:'submit',flow_id:flowId,source,...attribution,name,email,website});
       trackMetaCompleteRegistration();
       const nameTarget=document.getElementById('acquisition-v2-name'),emailTarget=document.getElementById('acquisition-v2-email');
-      if(nameTarget)nameTarget.textContent=name;
+      if(nameTarget)nameTarget.textContent='Welcome';
       if(emailTarget)emailTarget.textContent=email;
       document.querySelectorAll('[data-acquisition-pre-success]').forEach(el=>{el.hidden=true;});
       success.hidden=false;success.focus();
     }catch(error){
+      if(['SAVED','FLOW_CONFLICT','RETRY'].includes(error.code))recover(error.code);
       message.textContent=error.message||String(error);message.classList.add('error');
     }finally{button.disabled=false;button.textContent=idleLabel}
   });

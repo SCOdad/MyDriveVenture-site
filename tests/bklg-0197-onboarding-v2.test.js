@@ -63,8 +63,8 @@ test('Family Hub records acquisition arrival with durable storage fallback',()=>
   assert.match(js,/sessionStorage\.removeItem/);
   assert.match(js,/family_reached/);
   assert.match(js,/public-acquisition-v2/);
-  assert.match(bootstrap,/family\.js\?v=20261116-ohio-gated/);
-  assert.match(html,/family-bootstrap\.js\?v=20261025-purchase-hub/);
+  assert.match(bootstrap,/family\.js\?v=20270101-holder/);
+  assert.match(html,/family-bootstrap\.js\?v=20270101-holder/);
 });
 
 test('canonical signup success clearly confirms grown-up registration and next steps',()=>{
@@ -79,7 +79,8 @@ test('canonical signup success clearly confirms grown-up registration and next s
   assert.match(html,/You do not need to fill out this form again/);
   assert.match(html,/id="acquisition-v2-name"/);
   assert.match(html,/id="acquisition-v2-email"/);
-  assert.match(js,/nameTarget\.textContent=name/);
+  assert.match(js,/nameTarget\.textContent='Welcome'/)
+  assert.doesNotMatch(js,/nameTarget\.textContent\s*=\s*name\b/);
   assert.match(js,/emailTarget\.textContent=email/);
 });
 
